@@ -927,6 +927,12 @@ dialog.lb::backdrop { background: var(--color-scrim); }
 .appr { display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-md); }
 .appr[hidden] { display: none; }
 .appr-card { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md); border: 1px solid var(--color-warn-rule); border-left: 4px solid var(--color-warn); border-radius: var(--radius-card); background: var(--color-warn-soft); }
+/* リキッドガラス(ベータ): glass.js が data-glass を付けた要素の下地。ガラス面は .glass-host が担い、中身はその上に来る */
+[data-glass] { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+[data-glass] > .glass-host { position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+[data-glass] > :not(.glass-host) { position: relative; z-index: 1; }
+.glass-host .glass-mount, .glass-host .glass-tint { position: absolute; inset: 0; }
+.appr-card[data-glass] { position: relative; }
 .appr-card[data-risk="high"], .appr-card[data-risk="destructive"] { border-color: var(--color-error); background: var(--color-error-soft); }
 .appr-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); font-size: var(--text-sm); }
 .appr-top b { display: inline-flex; align-items: center; gap: var(--space-xs); }
@@ -1382,6 +1388,8 @@ dialog.lb::backdrop { background: var(--color-scrim); }
           <div class="dbg-row"><span class="dbg-k">ベータモード</span><select id="dbgBetaSel" aria-label="ベータモード"><option value="0">オフ</option><option value="1">オン</option></select><span class="dbg-beta-badge" id="dbgBetaBadge" hidden>BETA</span></div>
           <div class="dbg-row"><span class="dbg-note">オンにすると、試験中の項目がサイドバーに現れます。いまは「アップグレード」カテゴリが追加されます。この端末にだけ保存されます</span></div>
           <div class="dbg-row"><span class="dbg-note">ベータの項目は見た目や動作が変わることがあります。データが壊れるような変更は入れません</span></div>
+          <div class="dbg-row"><span class="dbg-k">リキッドガラス</span><select id="dbgGlassSel" aria-label="リキッドガラス"><option value="0">オフ</option><option value="1">オン</option></select><span class="dbg-beta-badge" id="dbgGlassBadge" hidden>BETA</span></div>
+          <div class="dbg-row"><span class="dbg-note">ベータモードと両方オンのとき、上部バーと承認カードが液体ガラス（Vaso）の質感になります。見た目だけの変更で、データには触りません。この端末にだけ保存されます</span></div>
         </div>
       </div>
       <div class="dbg-pane" data-pane="upgrade" hidden>
@@ -1505,6 +1513,7 @@ dialog.lb::backdrop { background: var(--color-scrim); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
 <script src="/notify.js" defer></script>
+<script type="module" src="/glass.js"></script>
 <script>
 window.addEventListener('DOMContentLoaded', () => {
 'use strict';
@@ -2986,6 +2995,7 @@ document.querySelectorAll('dialog.wiz, dialog.lb').forEach((d) => lgWatch(d));
     renderDbg(); requestAnimationFrame(() => { clampDbg(); shape(); lgApply(clip, win); }); refresh = setInterval(renderDbg, 1000); refreshPaidState();
     try { document.getElementById('dbgSoundSel').value = S.sound ? '1' : '0'; document.getElementById('dbgAnimSel').value = store.get('noanim', '0'); document.getElementById('dbgFontSel').value = store.get('fsize', '16'); } catch {}
     try { document.getElementById('dbgBetaSel').value = betaOn() ? '1' : '0'; document.getElementById('dbgBetaBadge').hidden = !betaOn(); } catch {}
+    try { document.getElementById('dbgGlassSel').value = store.get('glass', '0') === '1' ? '1' : '0'; document.getElementById('dbgGlassBadge').hidden = store.get('glass', '0') !== '1'; } catch {}
     try {
       document.getElementById('dbgSoundSel2').value = S.sound ? 'on' : 'off';
       document.getElementById('dbgSfxSel').value = S.sfxBase;
@@ -3084,7 +3094,13 @@ document.querySelectorAll('dialog.wiz, dialog.lb').forEach((d) => lgWatch(d));
     if (curPane && curPane.dataset.pane !== 'about' && !visibleCats().some((c) => c.id === curPane.dataset.pane)) selectCat('beta');
     if (dbgQuery) applyDbgSearch();
   };
-  betaSel.addEventListener('change', () => { try { store.set('beta', betaSel.value); } catch {} applyBeta(); });
+  betaSel.addEventListener('change', () => { try { store.set('beta', betaSel.value); } catch {} applyBeta(); window.dispatchEvent(new Event('wl-glass-change')); });
+  /* リキッドガラス(ベータ): 切り替えは glass.js へイベントで知らせる */
+  const glassSel = document.getElementById('dbgGlassSel'), glassBadge = document.getElementById('dbgGlassBadge');
+  const glassOn = () => { try { return store.get('glass', '0') === '1'; } catch { return false; } };
+  const applyGlassSel = () => { if (glassSel) glassSel.value = glassOn() ? '1' : '0'; if (glassBadge) glassBadge.hidden = !glassOn(); };
+  if (glassSel) glassSel.addEventListener('change', () => { try { store.set('glass', glassSel.value); } catch {} applyGlassSel(); window.dispatchEvent(new Event('wl-glass-change')); });
+  applyGlassSel();
   /* 有料レジストリは公式サーバーの台帳で共通管理する(すべてのボードがここを参照する) */
   const PAID_API = 'https://workline.zixiang0623.workers.dev';
   const paidPlanName = (p) => p === 'cloud' ? 'Workline Cloud' : 'Workline Pro';
