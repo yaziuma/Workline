@@ -1,5 +1,6 @@
 # Workline
 
+
 AI(Muse など)の作業を、MCP で受け取ってリアルタイムに表示するビューアーです。
 
 - 送信: MCP(Streamable HTTP)。AI がタスクごと・ステップごとに細かく送る
