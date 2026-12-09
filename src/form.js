@@ -62,11 +62,17 @@ export function formPage() {
   <textarea id="f-detail" name="detail" rows="4"></textarea>
   <label for="f-kind">ステップの種類（addStep）</label>
   <select id="f-kind" name="kind">
-    <option value="progress">progress</option>
-    <option value="done">done</option>
-    <option value="finding">finding</option>
-    <option value="plan">plan</option>
-    <option value="error">error</option>
+    <option value="note">note（メモ）</option>
+    <option value="plan">plan（計画）</option>
+    <option value="think">think（考える）</option>
+    <option value="search">search（検索）</option>
+    <option value="read">read（読む）</option>
+    <option value="write">write（書く・編集）</option>
+    <option value="run">run（コマンド実行）</option>
+    <option value="web">web（Web・通信）</option>
+    <option value="check">check（確認・テスト）</option>
+    <option value="fix">fix（修正）</option>
+    <option value="wait">wait（待機）</option>
   </select>
   <label for="f-planindex">planIndex（任意）</label>
   <input id="f-planindex" name="planIndex" type="number" inputmode="numeric">
@@ -90,6 +96,8 @@ export function formPage() {
   <textarea id="f-acceptance" name="acceptance" rows="3"></textarea>
   <label for="f-directiveid">directiveId（getDirective / ackDirective / completeDirective で必須。startTask に紐付ける場合も）</label>
   <input id="f-directiveid" name="directiveId" type="number" inputmode="numeric">
+  <label for="f-ack">ackMessageIds（既読にする inbox の messageId。カンマ区切り、例: 12,13）</label>
+  <input id="f-ack" name="ackMessageIds" type="text" placeholder="例: 12,13">
   <br>
   <button type="submit">送信</button>
 </form>`);
@@ -127,6 +135,11 @@ export async function handleFormPost(request, env, deps) {
 
   const args = {};
   if (Object.keys(agent).length) args.agent = agent;
+  const ackRaw = get("ackMessageIds");
+  if (ackRaw) {
+    const ackIds = ackRaw.split(/[\s,、]+/).map((s) => parseInt(s, 10)).filter((n) => Number.isFinite(n));
+    if (ackIds.length) args.ackMessageIds = ackIds;
+  }
   const taskId = parseInt(get("taskId"), 10);
   if (Number.isFinite(taskId)) args.taskId = taskId;
   if (action === "startTask") {
@@ -186,7 +199,7 @@ export async function handleFormPost(request, env, deps) {
     return page(`
 <p>送信できました（操作: ${esc(action)}${tid ? `、taskId: <strong>${esc(tid)}</strong>` : ""}）。</p>
 <p>結果:</p>
-<pre id="result">${esc(JSON.stringify(res, null, 2))}</pre>
+<pre id="result">${esc(JSON.stringify(res))}</pre>
 <p><a href="/form">フォームに戻る</a></p>`);
   } catch (e) {
     return page(`
