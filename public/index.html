@@ -262,170 +262,15 @@ body.viewonly #pn-note form, body.viewonly #pn-req form, body.viewonly .reqbox, 
 .badge-cell.locked .badge-name { color: var(--color-muted); font-weight: 400; }
 .badge-name { font-weight: 700; color: var(--color-ink); }
 .badge-empty { grid-column: 1 / -1; font-size: var(--text-sm); color: var(--color-muted); line-height: 1.6; }
-.dbgwin { position: fixed; right: 1rem; top: 4rem; z-index: 600; width: 34rem; height: 30rem; min-width: min(27rem, calc(100vw - 1rem)); min-height: 12rem; max-width: calc(100vw - 1rem); max-height: calc(100vh - 1rem); display: flex; flex-direction: column; background: transparent; color: #1d1d1f; border: none; box-shadow: none; overflow: visible; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Helvetica Neue", Arial, sans-serif; font-size: 13px; transition: left .38s cubic-bezier(.3, .9, .3, 1), top .38s cubic-bezier(.3, .9, .3, 1), width .38s cubic-bezier(.25, 1.35, .35, 1), height .38s cubic-bezier(.25, 1.35, .35, 1); }
-.dbgwin.zoom { max-width: none; max-height: none; }
-.dbgwin.dragging { transition: none; }
-.dbgwin.resizing { transition: width .13s ease-out, height .13s ease-out; }
-@media (prefers-reduced-motion: reduce) { .dbgwin { transition: none; } }
-.dbgwin-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 24px 44px rgb(0 0 0 / .30)); }
-.dbgwin-bg path { fill: rgb(255 255 255 / var(--lg-alpha)); stroke: rgb(0 0 0 / .12); stroke-width: 1; }
-.dbgwin-clip { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; -webkit-backdrop-filter: blur(6px) saturate(160%); backdrop-filter: blur(6px) saturate(160%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), inset 0 -1px 0 rgb(255 255 255 / .15), inset 0 0 0 1px rgb(255 255 255 / .2); }
-.dbgwin-clip::before { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(120% 70% at 25% 0%, rgb(255 255 255 / .35), transparent 55%); }
 html.lg-off .bar, html.lg-off .rail, html.lg-off .wiz, html.lg-off dialog.lb, html.lg-off .now, html.lg-off .dbgwin-clip { -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-reduced-transparency: reduce) { .dbgwin-bg path { fill: #fbfbfd; } .dbgwin-clip, .bar, .rail, .wiz, dialog.lb, .now { -webkit-backdrop-filter: none; backdrop-filter: none; } .bar, .wiz, dialog.lb, .now { background: var(--color-paper); } .rail { background: var(--color-paper-2); } }
-.dbgwin[hidden] { display: none; }
-.dbgwin.mini { min-height: 0; }
-.dbgwin.mini .dbgwin-body, .dbgwin.mini .dbgwin-resize { display: none; }
-.dbgwin-bar { position: relative; display: flex; align-items: center; justify-content: center; padding: 10px 12px; background: linear-gradient(180deg, rgb(255 255 255 / .50), rgb(255 255 255 / .22)); border-bottom: 1px solid rgb(0 0 0 / .06); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-.dbgwin-bar:active { cursor: grabbing; }
-.dbgwin-btns { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: inline-flex; gap: 8px; }
-.dbgwin-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; font-weight: 700; line-height: 1; padding: 0; cursor: pointer; color: rgb(0 0 0 / .55); font-family: inherit; }
-.dbgwin-dot.close { background: linear-gradient(180deg, #ff6f68, #f85149); border: 1px solid #d63a31; box-shadow: inset 0 1px 1px rgb(255 255 255 / .5); }
-.dbgwin-dot.mini { background: linear-gradient(180deg, #fecb3f, #f5a623); border: 1px solid #c78a12; box-shadow: inset 0 1px 1px rgb(255 255 255 / .5); }
-.dbgwin-dot.zoom { background: linear-gradient(180deg, #35d24d, #1fb934); border: 1px solid #12992a; box-shadow: inset 0 1px 1px rgb(255 255 255 / .5); }
-.dbgwin-dot span { opacity: 0; transition: opacity .12s; }
-.dbgwin-bar:hover .dbgwin-dot span, .dbgwin-dot:focus-visible span { opacity: 1; }
-.dbgwin-title { font-weight: 600; color: #26262b; font-size: 13px; }
-.dbgwin-sidebtn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: grid; place-items: center; border: none; background: none; color: #6e6e73; cursor: pointer; border-radius: 6px; padding: 0; }
-.dbgwin-sidebtn:hover { background: rgb(0 0 0 / .06); }
-.dbgwin-sidebtn .ic { width: 15px; height: 15px; }
-.dbgwin.side-closed .dbg-side { width: 0; padding-left: 0; padding-right: 0; opacity: 0; border-right-color: transparent; pointer-events: none; }
-.dbg-side > * { width: 9.75rem; flex: none; }
-.dbgwin .dbg-side > #dbgSearch { width: 9.75rem; }
-@media (prefers-reduced-motion: reduce) { .dbg-side { transition: none; } }
-html.no-anim .dbg-side { transition: none; }
-.dbgwin-body { flex: 1; display: flex; min-height: 0; background: rgb(238 238 242 / .45); }
-.dbg-side { width: 10.75rem; flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 8px; border-right: 1px solid rgb(0 0 0 / .06); background: rgb(255 255 255 / .25); overflow: hidden auto; transition: width .34s cubic-bezier(.32,.9,.28,1), padding .34s cubic-bezier(.32,.9,.28,1), opacity .26s ease, border-color .3s ease; }
-.dbg-side-hero { display: flex; gap: 8px; align-items: center; padding: 4px 6px 6px; border-radius: 8px; cursor: pointer; }
-.dbg-side-hero:hover { background: rgb(0 0 0 / .04); }
-.dbg-side-tile { width: 30px; height: 30px; border-radius: 7px; flex: none; display: block; }
-.dbg-side-meta { display: flex; flex-direction: column; min-width: 0; }
-.dbg-side-name { font-weight: 600; font-size: 12.5px; color: #1d1d1f; }
-.dbg-side-sub { font-size: 10.5px; color: #86868b; }
-.dbg-search { display: flex; align-items: center; gap: 5px; background: rgb(0 0 0 / .06); border-radius: 7px; padding: 3px 7px; color: #86868b; }
-.dbg-search .ic { width: 13px; height: 13px; flex: none; }
-.dbg-search input { flex: 1; min-width: 0; border: none; background: none; font: inherit; font-size: 12px; color: #1d1d1f; outline: none; padding: 1px 0; }
-.dbg-nav { display: flex; flex-direction: column; gap: 1px; }
-.dbg-nav-it { display: flex; align-items: center; gap: 7px; width: 100%; padding: 4px 7px; border: none; background: none; border-radius: 6px; font: inherit; font-size: 12.5px; color: #1d1d1f; cursor: pointer; text-align: left; }
-.dbg-nav-it:hover { background: rgb(0 0 0 / .04); }
-.dbg-nav-it.on { background: rgb(0 0 0 / .09); font-weight: 600; }
-.dbg-nav-ic { width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; color: #fff; flex: none; }
-.dbg-nav-ic .ic { width: 12px; height: 12px; }
-.dbg-main { flex: 1; min-width: 0; overflow: auto; padding: 14px; }
-.dbg-pane-t { font-size: 15px; font-weight: 700; color: #1d1d1f; margin-bottom: 8px; }
-.dbg-card { background: rgb(255 255 255 / .85); border: 1px solid rgb(0 0 0 / .05); border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgb(0 0 0 / .05); }
-.dbg-row { display: flex; align-items: center; gap: 10px; padding: 6px 12px; min-height: 31px; border-top: 1px solid rgb(0 0 0 / .05); box-sizing: border-box; }
-.dbg-card > .dbg-row:first-child, .dbg-card > button.dbg-act:first-child { border-top: none; }
-.dbg-k { color: #48484a; flex: none; min-width: 110px; }
-.dbg-sec { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #1d1d1f; margin: 14px 2px 6px; }
-.dbg-sec .ic { color: #ff9500; }
-.dbg-foot { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid rgb(0 0 0 / .05); }
-.dbg-foot .dbg-note { flex: 1; min-width: 0; }
-.dbg-v { color: #1d1d1f; }
-.dbg-num { font-family: var(--font-data); min-width: 2ch; text-align: right; }
-.dbg-row input[type="range"] { flex: 1; min-width: 0; accent-color: #0071e3; }
-.dbg-note { flex: 1; font-size: 11px; color: #86868b; line-height: 1.5; }
-.dbg-kbd { font: 600 11px ui-monospace, SFMono-Regular, monospace; background: #e8e8ed; border: 1px solid #d2d2d7; border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: #1d1d1f; white-space: nowrap; }
-.dbg-row.hit { background: rgba(0,113,227,.13); border-radius: 8px; }
-.dbg-row.dim { opacity: .32; }
 html.no-anim *, html.no-anim *::before, html.no-anim *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
-.dbg-linkbtn { flex: none; border: none; background: none; color: #0071e3; font: inherit; font-size: 12px; cursor: pointer; padding: 2px 0; }
-.dbg-linkbtn.danger { color: #d70015; }
-.dbg-card input[type="text"], .dbg-card textarea, .dbg-card select { font: inherit; font-size: 12px; color: #1d1d1f; background: rgb(255 255 255 / .9); border: 1px solid rgb(0 0 0 / .12); border-radius: 6px; padding: 4px 8px; box-sizing: border-box; }
-.dbg-card input[type="text"] { flex: 1; min-width: 0; }
-.dbg-card select { flex: none; }
-.dbg-card textarea { width: 100%; resize: vertical; line-height: 1.6; }
-.share-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.share-meta b { font-size: 12px; color: #1d1d1f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.share-meta span { font-size: 11px; color: #86868b; }
-.share-st { flex: none; font-size: 11px; font-weight: 700; color: #248a3d; }
-.share-st.off { color: #86868b; }
-.dbg-price { font-weight: 700; color: #1d1d1f; white-space: nowrap; }
-.dbg-beta-badge { flex: none; font-size: 10px; font-weight: 700; color: #fff; background: #ff9500; border-radius: 4px; padding: 1px 5px; }
-.dbg-plans { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
-.dbg-plan { flex: 1 1 148px; min-width: 0; background: rgb(255 255 255 / .85); border: 1px solid rgb(0 0 0 / .08); border-radius: 12px; padding: 12px; box-shadow: 0 1px 3px rgb(0 0 0 / .05); display: flex; flex-direction: column; gap: 6px; position: relative; box-sizing: border-box; }
-.dbg-plan.hot { border: 2px solid #ff9500; }
-.dbg-plan-badge { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #ff9500; color: #fff; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
-.dbg-plan-badge.cur { background: #8e8e93; }
-.dbg-plan-name { font-size: 14px; font-weight: 700; color: #1d1d1f; }
-.dbg-plan-sub { font-size: 11px; color: #86868b; line-height: 1.45; }
-.dbg-plan-price { font-size: 21px; font-weight: 800; color: #1d1d1f; white-space: nowrap; }
-.dbg-plan-price small { font-size: 11px; font-weight: 600; color: #86868b; }
-.dbg-plan-feats { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
-.dbg-plan-feats span { font-size: 11.5px; color: #48484a; line-height: 1.45; padding-left: 16px; position: relative; }
-.dbg-plan-feats span::before { content: "✓"; position: absolute; left: 0; color: #248a3d; font-weight: 700; }
-.dbg-plan-feats span.off { color: #aeaeb2; }
-.dbg-plan-feats span.off::before { content: "—"; color: #aeaeb2; }
-.dbg-plan-btn { margin-top: auto; border: none; border-radius: 8px; padding: 8px 6px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; background: #0071e3; color: #fff; width: 100%; }
-.dbg-plan.hot .dbg-plan-btn { background: #ff9500; }
-.dbg-plan-btn:disabled { background: rgb(0 0 0 / .08); color: #86868b; cursor: default; }
-.dbg-cmp { display: grid; grid-template-columns: 1.25fr .8fr .8fr .8fr; }
-.dbg-cmp > span { padding: 6px 10px; font-size: 11.5px; color: #48484a; border-top: 1px solid rgb(0 0 0 / .05); display: flex; align-items: center; }
-.dbg-cmp > span:nth-child(-n+4) { border-top: none; font-weight: 700; color: #1d1d1f; background: rgb(0 0 0 / .03); }
-.dbg-cmp > span:not(:nth-child(4n+1)) { justify-content: center; text-align: center; }
-.dbg-cmp .yes { color: #248a3d; font-weight: 700; }
-.dbg-cmp .no { color: #aeaeb2; }
-/* ---- オリジナル部品(プルダウン/ボタン/スライダー)。まずはデバッグ兼設定の中だけ(#dbgWin 配下に限定し、他の画面には効かせない) ---- */
-#dbgWin select { -webkit-appearance: none; appearance: none; background-color: rgb(255 255 255 / .92); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%230071e3' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; border: 1px solid rgb(0 0 0 / .14); border-radius: 999px; padding: 4px 26px 4px 12px; font-weight: 600; color: #1d1d1f; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
-#dbgWin select:hover { border-color: #0071e3; }
-#dbgWin select:focus-visible { outline: none; border-color: #0071e3; box-shadow: 0 0 0 3px rgb(0 113 227 / .25); }
-#dbgWin button { transition: transform .08s, background-color .15s, filter .15s; }
-#dbgWin button:active { transform: scale(.97); }
-#dbgWin button:focus-visible { outline: 2px solid #0071e3; outline-offset: 1px; }
-#dbgWin .dbg-linkbtn { background: rgb(0 113 227 / .1); border-radius: 999px; padding: 4px 12px; font-weight: 600; }
-#dbgWin .dbg-linkbtn:hover { background: rgb(0 113 227 / .18); }
-#dbgWin .dbg-linkbtn.danger { background: rgb(215 0 21 / .08); color: #d70015; }
-#dbgWin .dbg-linkbtn.danger:hover { background: rgb(215 0 21 / .15); }
-#dbgWin .dbg-linkbtn:disabled { opacity: .5; }
-#dbgWin .dbg-plan-btn:hover { filter: brightness(1.07); }
-#dbgWin .dbg-plan-btn:disabled:hover { filter: none; }
-#dbgWin input[type="range"] { -webkit-appearance: none; appearance: none; height: 22px; background: transparent; cursor: pointer; }
-#dbgWin input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 999px; background: linear-gradient(90deg, #0071e3 0, #0071e3 var(--fill, 50%), rgb(0 0 0 / .1) var(--fill, 50%)); }
-#dbgWin input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin-top: -9.5px; border-radius: 50%; background: #fff; border: 1px solid rgb(0 0 0 / .08); box-shadow: 0 2px 7px rgb(0 0 0 / .28), 0 0 1px rgb(0 0 0 / .15); }
-#dbgWin input[type="range"]::-moz-range-track { height: 5px; border-radius: 999px; background: rgb(0 0 0 / .1); }
-#dbgWin input[type="range"]::-moz-range-progress { height: 5px; border-radius: 999px; background: #0071e3; }
-#dbgWin input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 1px solid rgb(0 0 0 / .08); box-shadow: 0 2px 7px rgb(0 0 0 / .28), 0 0 1px rgb(0 0 0 / .15); }
-/* ---- iOS風コントロール(デバッグ兼設定の中だけ)。元のselectは隠して、自作のボタン+メニュー/スイッチで操作する ---- */
-#dbgWin select.ios-hidden { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
-#dbgWin .ios-sel { display: inline-flex; align-items: center; gap: 7px; background: rgb(255 255 255 / .92); border: 1px solid rgb(0 0 0 / .14); border-radius: 999px; padding: 4px 11px 4px 12px; font: inherit; font-size: 12px; font-weight: 600; color: #1d1d1f; cursor: pointer; flex: none; }
-#dbgWin .ios-sel:hover { border-color: #0071e3; }
-#dbgWin .ios-sel:focus-visible { outline: none; border-color: #0071e3; box-shadow: 0 0 0 3px rgb(0 113 227 / .25); }
-#dbgWin .ios-switch { width: 46px; height: 26px; border: none; border-radius: 999px; background: rgb(0 0 0 / .18); padding: 3px; cursor: pointer; flex: none; transition: background-color .25s; box-shadow: inset 0 1px 2px rgb(0 0 0 / .08); }
-#dbgWin .ios-switch .ios-knob { display: block; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform .28s cubic-bezier(.3, 1.4, .4, 1), width .18s; }
-#dbgWin .ios-switch.on { background: #0071e3; }
-#dbgWin .ios-switch.on .ios-knob { transform: translateX(20px); }
-#dbgWin .ios-switch:active .ios-knob { width: 24px; }
-#dbgWin .ios-switch.on:active .ios-knob { transform: translateX(16px); }
-#dbgWin .ios-switch:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
-.ios-menu { position: fixed; z-index: 700; background: rgb(255 255 255 / .78); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); border: 1px solid rgb(0 0 0 / .08); border-radius: 14px; box-shadow: 0 12px 34px rgb(0 0 0 / .22), 0 2px 8px rgb(0 0 0 / .1); padding: 4px; opacity: 0; transform: scale(.92); transition: opacity .16s, transform .18s cubic-bezier(.3, 1.4, .4, 1); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", sans-serif; }
-.ios-menu.show { opacity: 1; transform: scale(1); }
-.ios-menu-it { display: flex; align-items: center; gap: 8px; width: 100%; border: none; background: none; font: inherit; font-size: 13.5px; color: #1d1d1f; text-align: left; padding: 7px 9px; border-radius: 9px; cursor: pointer; box-sizing: border-box; }
-.ios-menu-it:hover, .ios-menu-it:focus-visible { background: rgb(0 0 0 / .055); outline: none; }
-.ios-menu-it.on { font-weight: 700; }
-.ios-menu-it .ios-check { width: 14px; flex: none; color: #0071e3; font-weight: 700; text-align: center; }
-/* プレゼントが届いたときのお祝い(起動時) */
 /* プレゼントが届いたときのお祝い(「ようこそ」ダイアログの中身として出す) */
 .gift-center { text-align: center; align-items: center; }
 .gift-emoji { line-height: 1.1; display: inline-block; animation: gift-bounce 1.2s ease-in-out infinite; }
 .gift-emoji .ic { width: 56px; height: 56px; color: #ff9500; stroke-width: 1.6; }
 @keyframes gift-bounce { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
 .gift-msg { padding: 10px 14px; background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-ctl); font-size: 13px; }
-/* 全体のiOS寄せ(デバッグ兼設定の中だけ): カードの角を大きく、行にゆとりを */
-#dbgWin .dbg-card { border-radius: 14px; }
-#dbgWin .dbg-row { min-height: 38px; }
-#dbgWin .dbg-nav-it { border-radius: 9px; padding: 6px 8px; }
-#dbgWin .dbg-plan { border-radius: 16px; }
-#dbgWin input[type="range"]:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; border-radius: 999px; }
-.dbg-about-hero { text-align: center; padding: 10px 0 14px; }
-.dbg-about-icon { width: 76px; height: 76px; border-radius: 17px; box-shadow: 0 4px 14px rgb(0 0 0 / .18); }
-.dbg-about-name { font-size: 23px; font-weight: 700; color: #1d1d1f; margin-top: 8px; }
-.dbg-about-ver { font-size: 12px; color: #86868b; margin-top: 2px; }
-button.dbg-act { width: 100%; background: none; border: none; border-top: 1px solid rgb(0 0 0 / .05); font: inherit; color: #1d1d1f; cursor: pointer; text-align: left; justify-content: space-between; }
-button.dbg-act:hover { background: rgb(0 0 0 / .03); }
-button.dbg-act:disabled { opacity: .55; cursor: default; }
-button.dbg-act.danger { color: #d70015; }
-.dbg-chev { color: #c7c7cc; font-size: 15px; line-height: 1; }
-.dbgwin-resize { position: absolute; right: 10px; bottom: 10px; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 52%, #aeaeb2 52%, #aeaeb2 60%, transparent 60%, transparent 72%, #aeaeb2 72%, #aeaeb2 80%, transparent 80%); opacity: .6; }
 .scrim { position: fixed; inset: 0; z-index: var(--z-scrim); background: var(--color-scrim); opacity: 0; }
 
 /* ---- agents (which AI is working) ---- */
@@ -1267,246 +1112,7 @@ dialog.lb::backdrop { background: var(--color-scrim); }
     <div class="badge-list" id="badgeList"></div>
   </div>
 </dialog>
-<section class="dbgwin" id="dbgWin" hidden aria-label="デバッグ兼設定">
-  <svg class="dbgwin-bg" aria-hidden="true"><path id="dbgBgPath" d=""/></svg>
-  <div class="dbgwin-clip">
-  <div class="dbgwin-bar" id="dbgBar">
-    <span class="dbgwin-btns">
-      <button class="dbgwin-dot close" id="dbgClose" type="button" aria-label="閉じる"><span>×</span></button>
-      <button class="dbgwin-dot mini" id="dbgMini" type="button" aria-label="最小化"><span>−</span></button>
-      <button class="dbgwin-dot zoom" id="dbgZoom" type="button" aria-label="拡大・縮小"><span>+</span></button>
-    </span>
-    <span class="dbgwin-title">デバッグ兼設定</span>
-    <button class="dbgwin-sidebtn" id="dbgSideBtn" type="button" aria-label="サイドバーの表示切り替え"><svg class="ic" aria-hidden="true"><use href="#i-panel-left-open"/></svg></button>
-  </div>
-  <div class="dbgwin-body">
-    <aside class="dbg-side">
-      <div class="dbg-side-hero" id="dbgSideHero">
-        <img class="dbg-side-tile" src="/favicon.svg" alt="">
-        <span class="dbg-side-meta"><span class="dbg-side-name">Workline</span><span class="dbg-side-sub" id="dbgHeroVer">—</span></span>
-      </div>
-      <div class="dbg-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="dbgSearch" placeholder="検索" aria-label="設定項目を検索"></div>
-      <nav class="dbg-nav" id="dbgNav" aria-label="デバッグのカテゴリ"></nav>
-    </aside>
-    <div class="dbg-main">
-      <div class="dbg-pane" data-pane="about" hidden>
-        <div class="dbg-about-hero">
-          <img class="dbg-about-icon" src="/favicon.svg" alt="">
-          <div class="dbg-about-name">Workline</div>
-          <div class="dbg-about-ver" id="dbgAboutVer">—</div>
-        </div>
-        <div class="dbg-card" id="dbgAbout"></div>
-        <div class="dbg-card" style="margin-top:10px">
-          <div class="dbg-row"><span class="dbg-k">ストレージ</span></div>
-          <div id="dbgAboutStorage"></div>
-          <button class="dbg-row dbg-act" id="dbgAboutHealth" type="button"><span>サーバーの状態を「接続」で見る</span><span class="dbg-chev">›</span></button>
-        </div>
-        <div class="dbg-card" style="margin-top:10px">
-          <div class="dbg-row"><span class="dbg-note">AIエージェントたちの作業を、人間が眺めるためのボードです。作業・司令・伝言・要求がすべて記録されます。</span></div>
-          <div class="dbg-row"><span class="dbg-k">ソースコード</span><a class="dbg-v" href="https://github.com/zixiang0623/Workline" target="_blank" rel="noopener">github.com/zixiang0623/Workline</a></div>
-          <button class="dbg-row dbg-act" id="dbgAboutNotes" type="button"><span>リリースノートを開く</span><span class="dbg-chev">›</span></button>
-        </div>
-      </div>
-      <div class="dbg-pane" data-pane="info">
-        <div class="dbg-pane-t">情報</div>
-        <div class="dbg-card" id="dbgInfo"></div>
-      </div>
-      <div class="dbg-pane" data-pane="display" hidden>
-        <div class="dbg-pane-t">表示</div>
-        <div class="dbg-card">
-          <div class="dbg-row"><span class="dbg-k">透明度</span><input type="range" id="dbgTint" min="0" max="100" step="1" value="60"><span class="dbg-v dbg-num" id="dbgTintVal">60</span></div>
-          <div class="dbg-row"><span class="dbg-note">デフォルトは 60。0 にすると Liquid Glass が無効になります</span><button class="dbg-linkbtn" id="dbgTintReset" type="button">デフォルトに戻す</button></div>
-        </div>
-        <div class="dbg-card" style="margin-top:10px">
-          <div class="dbg-row"><span class="dbg-k">効果音</span><select id="dbgSoundSel" aria-label="効果音"><option value="1">オン</option><option value="0">オフ</option></select></div>
-          <div class="dbg-row"><span class="dbg-k">アニメーション</span><select id="dbgAnimSel" aria-label="アニメーション"><option value="0">標準</option><option value="1">減らす</option></select></div>
-          <div class="dbg-row"><span class="dbg-k">文字サイズ</span><select id="dbgFontSel" aria-label="文字サイズ"><option value="16">標準</option><option value="18">大きめ</option><option value="20">特大</option></select></div>
-          <div class="dbg-row"><span class="dbg-k">ステップの並び順</span><select id="dbgOrderSel" aria-label="ステップの並び順"><option value="new">新しい順</option><option value="old">古い順</option></select></div>
-          <div class="dbg-row"><span class="dbg-note">アニメーションを「減らす」にすると、画面の動きがほぼ止まります。この端末にだけ保存されます</span></div>
-        </div>
-        <div class="dbg-card" style="margin-top:10px">
-          <button class="dbg-row dbg-act" id="dbgOpenTheme" type="button"><span>テーマを変更</span><span class="dbg-chev">›</span></button>
-        </div>
-      </div>
-      <div class="dbg-pane" data-pane="sound" hidden>
-        <div class="dbg-pane-t">サウンド</div>
-        <div class="dbg-card">
-          <div class="dbg-row"><span class="dbg-k">効果音</span><select id="dbgSoundSel2" aria-label="効果音"><option value="on">オン</option><option value="off">オフ</option></select></div>
-          <div class="dbg-row"><span class="dbg-k">基本の音</span><select id="dbgSfxSel" aria-label="基本の音"><option value="beep">電子音</option><option value="earshot">サンプル音</option></select></div>
-          <div class="dbg-row"><span class="dbg-k">テーマの音</span><span class="dbg-v" id="dbgThemeSound">—</span></div>
-          <div class="dbg-note" style="padding:2px 10px 8px">テーマに専用の音がある場合は、そちらが優先されます</div>
-        </div>
-        <div class="dbg-card" style="margin-top:10px">
-          <button type="button" class="dbg-row dbg-act" id="dbgOpenSfx2"><span>効果音テストを開く</span><span class="dbg-chev">›</span></button>
-        </div>
-      </div>
-      <div class="dbg-pane" data-pane="notify" hidden>
-        <div class="dbg-pane-t">通知</div>
-        <div class="dbg-card" id="dbgNotify"></div>
-        <div class="dbg-card" style="margin-top:10px">
-          <button type="button" class="dbg-row dbg-act" id="dbgOpenNotify"><span>通知の設定を開く</span><span class="dbg-chev">›</span></button>
-          <div class="dbg-note" style="padding:2px 10px 8px">通知のオン・オフや種類ごとの設定は、ベルのダイアログで変更できます</div>
-        </div>
-      </div>
-      <div class="dbg-pane" data-pane="actions" hidden>
-        <div class="dbg-pane-t">操作</div>
-        <div class="dbg-card">
-          <button class="dbg-row dbg-act" id="dbgUnlock" type="button"><span>テーマ・バッジ全解放</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act" id="dbgReset" type="button"><span>解放をリセット</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act" id="dbgSound" type="button"><span>効果音テスト</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act" id="dbgThemeReset" type="button"><span>テーマを標準に戻す</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act" id="dbgCopy" type="button"><span>状態をコピー</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act" id="dbgRefetch" type="button"><span>最新の状態を取り直す</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act" id="dbgExport" type="button"><span>データを書き出す</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act" id="dbgGoShare" type="button"><span>閲覧リンクを作る</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act" id="dbgOpenBadges" type="button"><span>バッジ一覧を開く</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act" id="dbgOpenSfx" type="button"><span>効果音テストを開く</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act" id="dbgWall" type="button"><span>壁掛けモードを開く</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act" id="dbgReload" type="button"><span>画面を再読み込み</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act danger" id="dbgClear" type="button"><span>ローカル設定クリア</span><span class="dbg-chev">›</span></button>
-        </div>
-      </div>
-      <div class="dbg-pane" data-pane="share" hidden>
-        <div class="dbg-pane-t">共有</div>
-        <div class="dbg-card">
-          <div class="dbg-row"><span class="dbg-k">閲覧リンク</span><span class="dbg-note">リンクを知っている人は、書き込みなしで作業を見られます</span></div>
-          <div class="dbg-row"><input type="text" id="shareLabel" placeholder="ラベル（例：壁掛け用）" maxlength="40"><select id="shareTtl" aria-label="有効期限"><option value="1">1時間</option><option value="24">24時間</option><option value="168" selected>7日間</option><option value="720">30日間</option><option value="0">無期限</option></select><button class="dbg-linkbtn" id="shareCreate" type="button">作成</button></div>
-          <div class="dbg-row"><span class="dbg-note" id="shareMsg">作成するとリンクがコピーされます。期限を過ぎたリンクは自動で無効になります</span></div>
-          <div id="shareList"></div>
-        </div>
-        <div class="dbg-card" style="margin-top:10px">
-          <div class="dbg-row"><span class="dbg-k">禁止ワード</span><span class="dbg-note">閲覧リンクで開いたときだけ、本文中の語が * に置き換わります（通常の表示には影響しません）。画像は丸ごと非表示になります</span></div>
-          <div class="dbg-row"><textarea id="bannedWords" rows="4" placeholder="1行に1ワード"></textarea></div>
-          <div class="dbg-row"><span class="dbg-note">最大100件・1件50文字まで</span><button class="dbg-linkbtn" id="bannedSave" type="button">保存</button></div>
-        </div>
-      </div>
-      <div class="dbg-pane" data-pane="conn" hidden>
-        <div class="dbg-pane-t">接続</div>
-        <div class="dbg-card" id="dbgConn"></div>
-        <div class="dbg-card" style="margin-top:10px">
-          <button class="dbg-row dbg-act" id="dbgPing" type="button"><span>応答時間を測る</span><span class="dbg-chev">›</span></button>
-          <button class="dbg-row dbg-act" id="dbgReconnect" type="button"><span>再接続する</span><span class="dbg-chev">›</span></button>
-        </div>
-        <div class="dbg-card" style="margin-top:10px">
-          <button class="dbg-row dbg-act" id="dbgDoHealth" type="button"><span>DOの健康診断をする</span><span class="dbg-chev">›</span></button>
-          <div id="dbgDoOut"></div>
-          <div class="dbg-note" style="padding:2px 10px 8px">サーバー側の保存物（Durable Object）の件数と容量を数えます。読み取りだけです</div>
-        </div>
-      </div>
-      <div class="dbg-pane" data-pane="beta" hidden>
-        <div class="dbg-pane-t">ベータ</div>
-        <div class="dbg-card">
-          <div class="dbg-row"><span class="dbg-k">ベータモード</span><select id="dbgBetaSel" aria-label="ベータモード"><option value="0">オフ</option><option value="1">オン</option></select><span class="dbg-beta-badge" id="dbgBetaBadge" hidden>BETA</span></div>
-          <div class="dbg-row"><span class="dbg-note">オンにすると、試験中の項目がサイドバーに現れます。いまは「アップグレード」カテゴリが追加されます。この端末にだけ保存されます</span></div>
-          <div class="dbg-row"><span class="dbg-note">ベータの項目は見た目や動作が変わることがあります。データが壊れるような変更は入れません</span></div>
-          <div class="dbg-row"><span class="dbg-k">リキッドガラス</span><select id="dbgGlassSel" aria-label="リキッドガラス"><option value="0">オフ</option><option value="1">オン</option></select><span class="dbg-beta-badge" id="dbgGlassBadge" hidden>BETA</span></div>
-          <div class="dbg-row"><span class="dbg-note">ベータモードと両方オンのとき、上部バーと承認カードが液体ガラス（Vaso）の質感になります。見た目だけの変更で、データには触りません。この端末にだけ保存されます</span></div>
-        </div>
-      </div>
-      <div class="dbg-pane" data-pane="upgrade" hidden>
-        <div class="dbg-pane-t">アップグレード</div>
-        <p class="dbg-note" style="margin:0 0 12px">ニーズに合わせて広がるプラン（ベータモード用のダミーです。実際の課金はなく、ボタンを押しても何も購入されません）</p>
-        <div class="dbg-plans">
-          <div class="dbg-plan">
-            <span class="dbg-plan-badge cur">現在のプラン</span>
-            <div class="dbg-plan-name">無料版</div>
-            <div class="dbg-plan-sub">Worklineを始めてみる</div>
-            <div class="dbg-plan-price">¥0</div>
-            <div class="dbg-plan-feats">
-              <span>作業・司令・伝言・要求の記録</span>
-              <span>閲覧リンク（期限つき）</span>
-              <span>テーマ・バッジ（コードで解放）</span>
-              <span>保持は最新100件・30日まで</span>
-              <span class="off">全文検索・統計</span>
-              <span class="off">プッシュ通知・AI要約</span>
-            </div>
-            <button class="dbg-plan-btn" type="button" disabled>使用中</button>
-          </div>
-          <div class="dbg-plan hot">
-            <span class="dbg-plan-badge">オススメ！</span>
-            <div class="dbg-plan-name">Workline Pro</div>
-            <div class="dbg-plan-sub">買い切り。道具として使い倒す</div>
-            <div class="dbg-plan-price">¥9,800 <small>買い切り</small></div>
-            <div class="dbg-plan-feats">
-              <span>無料版の全機能に加えて：</span>
-              <span>タスクの保持が無制限</span>
-              <span>全文検索と統計ダッシュボード</span>
-              <span>停滞警告のルールを自分で決められる</span>
-              <span>レポートのPDF・Markdown書き出し</span>
-              <span>テーマ全部入りと自作テーマ</span>
-              <span class="off">プッシュ通知・AI要約</span>
-            </div>
-            <button class="dbg-plan-btn" id="dbgUpgradePro" type="button"><span>Proにアップグレード</span></button>
-          </div>
-          <div class="dbg-plan">
-            <div class="dbg-plan-name">Workline Cloud</div>
-            <div class="dbg-plan-sub">サブスク。運用をおまかせ</div>
-            <div class="dbg-plan-price">¥680 <small>/ 月</small></div>
-            <div class="dbg-plan-feats">
-              <span>Proの全機能に加えて：</span>
-              <span>公式ホスティングと自動バックアップ</span>
-              <span>スマホへのプッシュ通知とその場で承認</span>
-              <span>1日の作業をAIが要約</span>
-              <span>チームの権限分けと監査ログ</span>
-              <span>GitHub連携</span>
-            </div>
-            <button class="dbg-plan-btn" id="dbgUpgradeCloud" type="button"><span>Cloudを始める</span></button>
-          </div>
-        </div>
-        <div class="dbg-card" style="margin-top:14px">
-          <div class="dbg-cmp">
-            <span>プラン比較</span><span>無料版</span><span>Pro</span><span>Cloud</span>
-            <span>価格</span><span>¥0</span><span>¥9,800 買い切り</span><span>¥680 / 月</span>
-            <span>タスクの保持</span><span>100件・30日</span><span>無制限</span><span>無制限</span>
-            <span>全文検索・統計</span><span class="no">—</span><span class="yes">◎</span><span class="yes">◎</span>
-            <span>停滞警告カスタム</span><span class="no">—</span><span class="yes">○</span><span class="yes">◎</span>
-            <span>レポート書き出し</span><span class="no">—</span><span class="yes">○</span><span class="yes">○</span>
-            <span>プッシュ通知</span><span class="no">—</span><span class="no">—</span><span class="yes">◎</span>
-            <span>AI要約</span><span class="no">—</span><span class="no">—</span><span class="yes">○</span>
-            <span>ホスティング</span><span>自分で運用</span><span>自分で運用</span><span>公式におまかせ</span>
-            <span>サポート</span><span class="no">—</span><span>メール</span><span>優先</span>
-          </div>
-        </div>
-        <div class="dbg-card" style="margin-top:10px">
-          <div class="dbg-row"><span class="dbg-note" id="dbgUpgradeMsg">記録・司令・伝言・通知などの基本機能は、これからも無料のままです。課金は「もっと快適にしたい人」向けの想定です</span></div>
-          <div class="dbg-row" id="dbgPaidStateRow" hidden><span class="dbg-k">このボード</span><span class="dbg-note" id="dbgPaidState"></span></div>
-        </div>
-        <div class="dbg-sec"><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg> プレゼントする</div>
-        <div class="dbg-card">
-          <div class="dbg-row"><span class="dbg-k">あなたの受け取りコード</span><span class="dbg-note" id="dbgGiftMyCode">発行中…</span></div>
-          <div class="dbg-row"><span class="dbg-k">相手のボード</span><input type="text" id="dbgGiftTo" placeholder="workline.xxx.workers.dev" maxlength="200"></div>
-          <div class="dbg-row"><span class="dbg-k">相手の受け取りコード</span><input type="text" id="dbgGiftCode" placeholder="XXXX-XXXX（大小・ハイフン不問）" maxlength="120"></div>
-          <div class="dbg-row"><span class="dbg-k">プラン</span><select id="dbgGiftPlan" aria-label="贈るプラン"><option value="pro">Workline Pro（買い切り）</option><option value="cloud">Workline Cloud（月額）</option></select></div>
-          <div class="dbg-row"><span class="dbg-k">あなたの名前</span><input type="text" id="dbgGiftFrom" placeholder="zhou" maxlength="40"></div>
-          <div class="dbg-row"><span class="dbg-k">ひとこと</span><input type="text" id="dbgGiftText" placeholder="いつもありがとう" maxlength="200"></div>
-          <div class="dbg-foot"><span class="dbg-note" id="dbgGiftMsg"></span><button type="button" class="dbg-linkbtn" id="dbgGiftSend">プレゼントを贈る</button></div>
-        </div>
-      </div>
-      <div class="dbg-pane" data-pane="help" hidden>
-        <div class="dbg-pane-t">ヘルプ</div>
-        <div class="dbg-card">
-          <div class="dbg-row"><span class="dbg-k">デバッグを開く</span><span class="dbg-kbd">Ctrl + ;</span></div>
-          <div class="dbg-row"><span class="dbg-k">デバッグを開く（別法）</span><span class="dbg-v">左下のバージョンを5回タップ</span></div>
-          <div class="dbg-row"><span class="dbg-k">ダイアログを閉じる</span><span class="dbg-kbd">Esc</span></div>
-          <div class="dbg-row"><span class="dbg-k">画像をめくる</span><span><span class="dbg-kbd">←</span> <span class="dbg-kbd">→</span></span></div>
-        </div>
-        <div class="dbg-card" style="margin-top:10px">
-          <div class="dbg-row"><span class="dbg-k">Workline について</span></div>
-          <div class="dbg-row"><span class="dbg-note">AIエージェントたちの作業を、人間が眺めるためのボードです。作業・司令・伝言・要求がすべて記録されます。</span></div>
-          <div class="dbg-row"><span class="dbg-k">ソースコード</span><a class="dbg-v" href="https://github.com/zixiang0623/Workline" target="_blank" rel="noopener">github.com/zixiang0623/Workline</a></div>
-          <button class="dbg-row dbg-act" id="dbgGoNotes" type="button"><span>リリースノートを開く</span><span class="dbg-chev">›</span></button>
-        </div>
-      </div>
-      <div class="dbg-pane" data-pane="notes" hidden>
-        <div class="dbg-pane-t">リリースノート</div>
-        <div id="dbgNotes"></div>
-        <p class="dbg-note" style="margin-top:10px">出典: GitHub の「リリースノート.md」（取得できないときは内蔵の予備を表示します）</p>
-      </div>
-    </div>
-  </div>
-  <div class="dbgwin-resize" id="dbgResize"></div>
-  </div>
-</section>
+<!-- デバッグ兼設定ウィンドウは /debug.js から初回オープン時に遅延注入 -->
 <dialog class="lb" id="lightbox" aria-label="スクリーンショットの拡大表示">
   <div class="lb-bar"><span class="lb-cap" id="lbCap"></span><span class="num lb-n" id="lbN"></span>
     <button class="icon-btn" id="lbPrev" type="button" aria-label="前の画像"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
@@ -1524,7 +1130,14 @@ dialog.lb::backdrop { background: var(--color-scrim); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
 <script src="/notify.js" defer></script>
-<script type="module" src="/glass.js"></script>
+<script>
+(() => {
+  let loaded = false;
+  const load = () => { if (loaded) return; loaded = true; import('/glass.js').catch(() => {}); };
+  try { if (localStorage.getItem('workline.beta') === '1' && localStorage.getItem('workline.glass') === '1') load(); } catch {}
+  window.addEventListener('wl-glass-change', load, { once: true });
+})();
+</script>
 <script>
 window.addEventListener('DOMContentLoaded', () => {
 'use strict';
@@ -1726,222 +1339,29 @@ const SAMPLE = {
   online: () => ['online', 0.6], offline: () => ['offline', 0.6],
   tap: (on) => [on === null ? 'tap' : on ? 'toggle_on' : 'toggle_off', 0.5, 0.04],
 };
-/* ---- テーマ「クリスマス」の音: ベル・グロッケン・そりの鈴。ファイルは使わず、Beepと同じく Web Audio で作る ---- */
-// ベル: 鐘らしい倍音(1 : 2.76 : 5.4 : 8.93)を重ねて、高い倍音ほど早く消す
-function bell(freq, dur = 0.9, gain = 0.03, delay = 0) {
-  for (const [r, a] of [[1, 1], [2.76, 0.42], [5.4, 0.2], [8.93, 0.08]]) { if (freq * r < 12000) beep(freq * r, dur / (1 + r * 0.35), 'sine', gain * a, delay); }
+/* ---- テーマ別効果音シンセは /sfx-themes.js から必要時のみ遅延ロード ---- */
+const THEME_SOUND_NAMES = new Set(['xmas', 'newyear', 'sakura', 'hoshizora', 'momiji', 'neko', 'shinkai']);
+let THEME_SYNTH = null, themeSynthLoading = null;
+function ensureThemeSynths() {
+  if (THEME_SYNTH) return Promise.resolve(THEME_SYNTH);
+  if (!themeSynthLoading) {
+    themeSynthLoading = import('/sfx-themes.js')
+      .then((m) => (THEME_SYNTH = m.createThemeSynths({ beep, puff, gate, audio, getMaster: () => master, isSound: () => S.sound })))
+      .catch(() => null);
+  }
+  return themeSynthLoading;
 }
-// グロッケン(オルゴール)の一音
-function tink(freq, gain = 0.03, delay = 0) { beep(freq, 0.28, 'triangle', gain, delay); beep(freq * 3.01, 0.09, 'sine', gain * 0.35, delay); }
-// そりの鈴: 高い帯域のノイズに、小さな金属の響きを重ねる
-function jingle(n = 3, gain = 0.04, delay = 0, gap = 0.05) {
-  for (let i = 0; i < n; i++) { const d = delay + i * gap + (i % 2 ? 0.012 : 0); puff(0.07, gain, { hp: 6000, delay: d }); beep(4200 + (i % 3) * 700, 0.1, 'sine', gain * 0.25, d); beep(6100, 0.07, 'sine', gain * 0.15, d); }
-}
-const synthX = {
-  step(kind) {
-    if (!gate('step', 140)) return;
-    switch (kind) {
-      case 'plan': tink(1047, 0.03); tink(1319, 0.03, 0.08); break;
-      case 'think': bell(392, 0.7, 0.022); break;
-      case 'search': tink(1760, 0.022); tink(2349, 0.022, 0.07); break;
-      case 'read': jingle(2, 0.035, 0, 0.07); break;
-      case 'write': [1319, 1568, 1319].forEach((f, i) => tink(f, 0.024, i * 0.07)); break;
-      case 'run': jingle(4, 0.04, 0, 0.045); break;
-      case 'web': bell(880, 0.4, 0.02); bell(659, 0.5, 0.02, 0.09); break;
-      case 'check': tink(1568, 0.03); tink(2093, 0.03, 0.08); break;
-      case 'fix': [1175, 1175, 1568].forEach((f, i) => tink(f, 0.026, i * 0.07)); break;
-      case 'wait': bell(523, 0.5, 0.014); break;
-      default: tink(1319, 0.03);
-    }
-  },
-  start() { bell(784, 0.5, 0.03); bell(988, 0.5, 0.03, 0.1); bell(1175, 0.9, 0.03, 0.2); jingle(2, 0.03, 0.2, 0.08); },
-  done() { bell(1047, 0.5, 0.03); bell(1319, 0.5, 0.03, 0.1); bell(1568, 0.6, 0.03, 0.2); bell(2093, 1.1, 0.03, 0.3); jingle(5, 0.04, 0.28, 0.05); },
-  fail() { bell(293, 1.2, 0.05); bell(220, 1.6, 0.05, 0.22); },
-  cancel() { bell(587, 0.5, 0.03); bell(440, 0.8, 0.03, 0.14); },
-  ask() { for (let i = 0; i < 2; i++) { bell(1319, 0.8, 0.035, i * 0.34); bell(1047, 0.9, 0.035, i * 0.34 + 0.16); } },
-  answered(st) { if (st === 'answered' || st === 'approved') { bell(988, 0.4, 0.03); bell(1319, 0.8, 0.03, 0.1); } else bell(330, 0.5, 0.03); },
-  note() { tink(1568, 0.035); tink(2093, 0.03, 0.09); },
-  knock() { bell(262, 0.3, 0.05); bell(262, 0.3, 0.05, 0.14); jingle(2, 0.03, 0, 0.13); },
-  stop() { if (!gate('stop', 300)) return; for (let i = 0; i < 3; i++) { bell(466, 0.5, 0.045, i * 0.24); bell(659, 0.5, 0.03, i * 0.24 + 0.01); } },
-  online() { bell(784, 0.4, 0.025); bell(1175, 0.8, 0.025, 0.1); },
-  offline() { bell(659, 0.4, 0.025); bell(440, 0.8, 0.025, 0.1); },
-  tap(on) { const f = on === false ? 1568 : 2349; beep(f, 0.05, 'sine', 0.014); beep(f * 2.76, 0.03, 'sine', 0.005); },
-};
-/* ---- テーマ「お正月」の音: 琴・太鼓・拍子木。ファイルは使わず、Beepと同じく Web Audio で作る ---- */
-// 琴: 三角波の基音に倍音を重ねて、つま弾く感じにする
-function pluck(freq, gain = 0.03, delay = 0) { beep(freq, 0.55, 'triangle', gain, delay); beep(freq * 2, 0.22, 'sine', gain * 0.35, delay); beep(freq * 4, 0.07, 'sine', gain * 0.1, delay); }
-// 太鼓: 低い正弦波を下へ滑らせて「ドン」
-function drum(gain = 0.09, delay = 0) { beep(150, 0.28, 'sine', gain, delay, 55); puff(0.05, gain * 0.25, { lp: 500, delay }); }
-// 拍子木: 短いノイズの打撃を間を置いて2つ
-function clack(gain = 0.05, delay = 0) { puff(0.03, gain, { hp: 1800, delay }); puff(0.03, gain * 0.8, { hp: 1800, delay: delay + 0.09 }); }
-const synthN = {
-  step(kind) {
-    if (!gate('step', 140)) return;
-    switch (kind) {
-      case 'plan': pluck(587, 0.03); pluck(880, 0.03, 0.09); break;
-      case 'think': pluck(294, 0.028); break;
-      case 'search': pluck(1175, 0.022); pluck(1245, 0.022, 0.07); break;
-      case 'read': pluck(784, 0.026); pluck(622, 0.026, 0.08); break;
-      case 'write': [880, 932, 880].forEach((f, i) => pluck(f, 0.024, i * 0.07)); break;
-      case 'run': drum(0.07); pluck(587, 0.026, 0.02); break;
-      case 'web': pluck(932, 0.024); pluck(784, 0.024, 0.09); break;
-      case 'check': pluck(880, 0.03); pluck(1175, 0.03, 0.08); break;
-      case 'fix': [932, 932, 1175].forEach((f, i) => pluck(f, 0.026, i * 0.07)); break;
-      case 'wait': pluck(440, 0.016); break;
-      default: pluck(880, 0.03);
-    }
-  },
-  start() { drum(0.09); [587, 784, 880].forEach((f, i) => pluck(f, 0.03, 0.06 + i * 0.1)); },
-  done() { /* 「春の海」(宮城道雄) 冒頭の琴の最初の8音: 低いミ→シ・レ・ミ・ラ・シ・ラ・ミ。全音楽譜出版社の総譜 (IMSLP #596198) の琴(ピアノ)パート冒頭1小節で確認 (165=E3, 247=B3, 294=D4, 330=E4, 440=A4, 494=B4)。冒頭の低音ミは実音E2を1オクターブ上で代用 */
-    [[165, 0.04, 0], [247, 0.03, 0.28], [294, 0.03, 0.42], [330, 0.032, 0.56], [440, 0.03, 0.84], [494, 0.03, 0.98], [440, 0.03, 1.12], [330, 0.034, 1.26]].forEach(([f, g, d]) => pluck(f, g, d)); drum(0.05, 2.0); },
-  fail() { pluck(311, 0.04); pluck(262, 0.04, 0.18); },
-  cancel() { pluck(622, 0.03); pluck(466, 0.03, 0.13); },
-  ask() { for (let i = 0; i < 2; i++) { pluck(1175, 0.032, i * 0.34); pluck(880, 0.032, i * 0.34 + 0.16); } },
-  answered(st) { if (st === 'answered' || st === 'approved') { pluck(932, 0.03); pluck(1245, 0.03, 0.1); } else pluck(311, 0.032); },
-  note() { pluck(1175, 0.032); pluck(1568, 0.028, 0.09); },
-  knock() { clack(0.055); drum(0.06, 0.02); },
-  stop() { if (!gate('stop', 300)) return; for (let i = 0; i < 3; i++) drum(0.08, i * 0.24); },
-  online() { pluck(784, 0.026); pluck(1175, 0.026, 0.1); },
-  offline() { pluck(622, 0.026); pluck(440, 0.026, 0.1); },
-  tap(on) { const f = on === false ? 1568 : 2093; beep(f, 0.04, 'triangle', 0.012); },
-};
-/* ---- ねこ用の鳴き声 ---- */
-const meow = (vol = 0.08, delay = 0, down = false) => {
-  if (!S.sound) return;
-  try {
-    const c = audio(), t0 = c.currentTime + delay, dur = down ? 0.42 : 0.6;
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.07);
-    g.gain.setValueAtTime(vol, t0 + dur * 0.55);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    g.connect(master);
-    const contour = down ? [[600, 0], [470, 1]] : [[640, 0], [990, 0.23], [830, 0.55], [430, 1]];
-    const oscs = [];
-    for (const [mult, amt] of [[1, 1], [2, 0.3], [3.01, 0.09]]) {
-      const o = c.createOscillator(); o.type = 'sine';
-      o.frequency.setValueAtTime(contour[0][0] * mult, t0);
-      for (let i = 1; i < contour.length; i++) o.frequency.exponentialRampToValueAtTime(contour[i][0] * mult, t0 + contour[i][1] * dur);
-      const og = c.createGain(); og.gain.value = amt;
-      o.connect(og); og.connect(g); o.start(t0); o.stop(t0 + dur + 0.05);
-      oscs.push(o);
-    }
-    const lfo = c.createOscillator(), lg = c.createGain();
-    lfo.frequency.value = 9; lg.gain.value = 10;
-    lfo.connect(lg); for (const o of oscs) lg.connect(o.frequency);
-    lfo.start(t0); lfo.stop(t0 + dur + 0.05);
-  } catch {}
-};
-/* ---- テーマ別セット: 桜(風鈴のベル) ---- */
-const synthS = {
-  step(kind) {
-    if (!gate('step', 160)) return;
-    const hi = { plan: 1568, think: 1319, search: 2093, read: 1760, write: 1568, run: 1175, web: 1976, check: 1760, fix: 2093, wait: 1568 };
-    bell(hi[kind] || 1568, 0.9, 0.02);
-  },
-  start() { bell(1319, 0.9, 0.024); bell(1760, 0.9, 0.024, 0.14); },
-  done() { /* 「さくらさくら」冒頭の引用: ララシ ララシ (A A B | A A B、シは長め) */
-    [880, 880, 988, 880, 880].forEach((f, i) => bell(f, 0.9, 0.026, [0, 0.17, 0.34, 0.68, 0.85][i])); bell(988, 1.4, 0.03, 1.02); },
-  fail() { bell(392, 0.9, 0.028); bell(330, 0.9, 0.028, 0.2); },
-  cancel() { bell(659, 0.9, 0.022); bell(523, 0.9, 0.022, 0.15); },
-  ask() { for (let i = 0; i < 2; i++) { bell(1760, 0.9, 0.024, i * 0.36); bell(1319, 0.9, 0.024, i * 0.36 + 0.17); } },
-  answered(st) { if (st === 'answered' || st === 'approved') { bell(1568, 0.9, 0.024); bell(2093, 0.9, 0.024, 0.11); } else bell(392, 0.9, 0.024); },
-  note() { bell(2093, 0.9, 0.022); bell(1760, 0.9, 0.02, 0.1); },
-  knock() { bell(1175, 0.9, 0.024); bell(1175, 0.9, 0.02, 0.13); },
-  stop() { if (!gate('stop', 300)) return; for (let i = 0; i < 3; i++) bell(880, 0.9, 0.026, i * 0.24); },
-  online() { bell(1319, 0.9, 0.02); bell(1760, 0.9, 0.02, 0.11); },
-  offline() { bell(880, 0.9, 0.02); bell(659, 0.9, 0.02, 0.11); },
-  tap(on) { const f = on === false ? 1568 : 2093; beep(f, 0.06, 'triangle', 0.01); },
-};
-/* ---- テーマ別セット: 星空(サイン波のきらめき) ---- */
-const synthH = {
-  step(kind) {
-    if (!gate('step', 200)) return;
-    const hi = { plan: 1568, think: 1047, search: 2093, read: 1319, write: 1760, run: 1175, web: 1568, check: 1760, fix: 2093, wait: 880 };
-    beep(hi[kind] || 1568, 0.3, 'sine', 0.016);
-  },
-  start() { [1047, 1319, 1568].forEach((f, i) => beep(f, 0.35, 'sine', 0.02, i * 0.13)); },
-  done() { [1047, 1047, 1568, 1568, 1760, 1760].forEach((f, i) => beep(f, 0.35, 'sine', 0.022, i * 0.15)); beep(1568, 0.7, 'sine', 0.026, 0.92); },
-  fail() { beep(660, 0.4, 'sine', 0.024); beep(440, 0.5, 'sine', 0.024, 0.2); },
-  cancel() { beep(784, 0.35, 'sine', 0.02); beep(587, 0.4, 'sine', 0.02, 0.16); },
-  ask() { for (let i = 0; i < 2; i++) { beep(1760, 0.4, 'sine', 0.02, i * 0.4); beep(1319, 0.4, 'sine', 0.02, i * 0.4 + 0.19); } },
-  answered(st) { if (st === 'answered' || st === 'approved') { beep(1568, 0.35, 'sine', 0.02); beep(2093, 0.4, 'sine', 0.02, 0.12); } else beep(440, 0.4, 'sine', 0.02); },
-  note() { beep(2093, 0.3, 'sine', 0.018); beep(1568, 0.35, 'sine', 0.016, 0.12); },
-  knock() { beep(1175, 0.3, 'sine', 0.02); beep(1175, 0.3, 'sine', 0.018, 0.15); },
-  stop() { if (!gate('stop', 300)) return; for (let i = 0; i < 3; i++) beep(1047, 0.35, 'sine', 0.022, i * 0.26); },
-  online() { beep(1319, 0.3, 'sine', 0.018); beep(1760, 0.35, 'sine', 0.018, 0.12); },
-  offline() { beep(880, 0.3, 'sine', 0.018); beep(659, 0.35, 'sine', 0.018, 0.12); },
-  tap(on) { const f = on === false ? 1568 : 2093; beep(f, 0.06, 'sine', 0.01); },
-};
-/* ---- テーマ別セット: 紅葉(低い弦) ---- */
-const synthM = {
-  step(kind) {
-    if (!gate('step', 150)) return;
-    const mid = { plan: 587, think: 349, search: 880, read: 523, write: 659, run: 440, web: 784, check: 880, fix: 698, wait: 440 };
-    pluck(mid[kind] || 587, 0.03);
-  },
-  start() { drum(0.05); pluck(440, 0.03, 0.05); pluck(587, 0.03, 0.16); },
-  done() { [784, 659, 587, 523].forEach((f, i) => pluck(f, 0.032, i * 0.12)); drum(0.05, 0.5); },
-  fail() { pluck(330, 0.036); pluck(262, 0.036, 0.19); },
-  cancel() { pluck(523, 0.03); pluck(392, 0.03, 0.14); },
-  ask() { for (let i = 0; i < 2; i++) { pluck(880, 0.03, i * 0.36); pluck(659, 0.03, i * 0.36 + 0.17); } },
-  answered(st) { if (st === 'answered' || st === 'approved') { pluck(784, 0.03); pluck(1047, 0.03, 0.11); } else pluck(330, 0.03); },
-  note() { pluck(1047, 0.03); pluck(1319, 0.026, 0.1); },
-  knock() { drum(0.05); pluck(440, 0.026, 0.03); },
-  stop() { if (!gate('stop', 300)) return; for (let i = 0; i < 3; i++) drum(0.06, i * 0.24); },
-  online() { pluck(587, 0.026); pluck(880, 0.026, 0.11); },
-  offline() { pluck(523, 0.026); pluck(392, 0.026, 0.11); },
-  tap(on) { const f = on === false ? 1319 : 1760; beep(f, 0.035, 'triangle', 0.01); },
-};
-/* ---- テーマ別セット: ねこ(鳴き声と小鈴) ---- */
-const synthK = {
-  step(kind) {
-    if (!gate('step', 150)) return;
-    const hi = { plan: 1568, think: 1175, search: 2093, read: 1319, write: 1760, run: 1047, web: 1568, check: 1760, fix: 1976, wait: 1319 };
-    beep(hi[kind] || 1568, 0.12, 'triangle', 0.02);
-  },
-  start() { beep(1319, 0.12, 'triangle', 0.024); beep(1760, 0.12, 'triangle', 0.024, 0.1); meow(0.07, 0.18); },
-  done() { meow(0.085); beep(1760, 0.14, 'triangle', 0.022, 0.68); beep(2093, 0.16, 'triangle', 0.022, 0.78); },
-  fail() { meow(0.08, 0, true); },
-  cancel() { beep(880, 0.12, 'triangle', 0.022); beep(659, 0.14, 'triangle', 0.022, 0.12); },
-  ask() { meow(0.075); meow(0.075, 0.85); },
-  answered(st) { if (st === 'answered' || st === 'approved') { beep(1568, 0.12, 'triangle', 0.022); meow(0.07, 0.1); } else meow(0.065, 0, true); },
-  note() { beep(2093, 0.12, 'triangle', 0.02); beep(1760, 0.12, 'triangle', 0.018, 0.09); },
-  knock() { beep(1568, 0.1, 'triangle', 0.024); beep(1568, 0.1, 'triangle', 0.02, 0.11); },
-  stop() { if (!gate('stop', 300)) return; for (let i = 0; i < 3; i++) beep(1047, 0.12, 'triangle', 0.024, i * 0.22); },
-  online() { beep(1319, 0.12, 'triangle', 0.02); beep(1760, 0.12, 'triangle', 0.02, 0.1); },
-  offline() { beep(880, 0.12, 'triangle', 0.02); beep(659, 0.12, 'triangle', 0.02, 0.1); },
-  tap(on) { const f = on === false ? 1568 : 2093; beep(f, 0.06, 'triangle', 0.012); },
-};
-/* ---- テーマ別セット: 深海(ソナー) ---- */
-const synthD = {
-  step(kind) {
-    if (!gate('step', 380)) return;
-    const mid = { plan: 740, think: 587, search: 880, read: 660, write: 740, run: 523, web: 830, check: 880, fix: 784, wait: 494 };
-    beep(mid[kind] || 740, 0.5, 'sine', 0.045);
-  },
-  start() { beep(660, 0.5, 'sine', 0.05); beep(880, 0.5, 'sine', 0.05, 0.3); },
-  done() { beep(880, 0.5, 'sine', 0.05); beep(660, 0.6, 'sine', 0.05, 0.32); drum(0.05, 0.6); },
-  fail() { beep(330, 0.6, 'sine', 0.05); beep(262, 0.7, 'sine', 0.05, 0.3); },
-  cancel() { beep(587, 0.5, 'sine', 0.045); beep(440, 0.5, 'sine', 0.045, 0.24); },
-  ask() { for (let i = 0; i < 2; i++) { beep(880, 0.5, 'sine', 0.045, i * 0.55); beep(660, 0.5, 'sine', 0.045, i * 0.55 + 0.28); } },
-  answered(st) { if (st === 'answered' || st === 'approved') { beep(740, 0.5, 'sine', 0.045); beep(988, 0.5, 'sine', 0.045, 0.26); } else beep(330, 0.5, 'sine', 0.045); },
-  note() { beep(988, 0.45, 'sine', 0.04); beep(880, 0.45, 'sine', 0.04, 0.26); },
-  knock() { beep(740, 0.5, 'sine', 0.05); beep(740, 0.5, 'sine', 0.045, 0.3); },
-  stop() { if (!gate('stop', 400)) return; for (let i = 0; i < 3; i++) drum(0.06, i * 0.34); },
-  online() { beep(660, 0.45, 'sine', 0.04); beep(880, 0.45, 'sine', 0.04, 0.26); },
-  offline() { beep(587, 0.45, 'sine', 0.04); beep(440, 0.45, 'sine', 0.04, 0.26); },
-  tap(on) { const f = on === false ? 880 : 1175; beep(f, 0.08, 'sine', 0.012); },
-};
-const THEME_SYNTH = { xmas: synthX, newyear: synthN, sakura: synthS, hoshizora: synthH, momiji: synthM, neko: synthK, shinkai: synthD };
 const GATE = { step: 140, tap: 45, stop: 300 };
 const sfx = {};
 for (const k of Object.keys(synth)) {
   sfx[k] = (...a) => {
     if (!S.sound) return;
     if (GATE[k] && !gate(k, GATE[k])) return;
-    const ts = THEME_SYNTH[S.sfx];
-    if (ts) { lastAt[k] = 0; (ts[k] || synth[k])(...a); return; }   // テーマの音
+    if (THEME_SOUND_NAMES.has(S.sfx)) {
+      if (THEME_SYNTH && THEME_SYNTH[S.sfx]) { lastAt[k] = 0; (THEME_SYNTH[S.sfx][k] || synth[k])(...a); return; }
+      ensureThemeSynths().then((ts) => { if (ts && ts[S.sfx] && S.sound) { lastAt[k] = 0; (ts[S.sfx][k] || synth[k])(...a); } });
+      return;
+    }
     if (S.sfx === 'earshot') {   // Earshot: the files in /sfx. Beep: the synthesized sounds below
       loadSamples();
       const m = SAMPLE[k] && SAMPLE[k](...a);
@@ -1967,7 +1387,22 @@ function setConn(s) {
   el.conn.innerHTML = `${icon(CONN[s][0], s === 'connecting' ? 'spin' : '')}<span>${CONN[s][1]}</span>`;
 }
 
-let ws = null, backoff = 1000, pingTimer = 0, lastPong = 0, pollTimer = 0, retryTimer = 0;
+let ws = null, backoff = 1000, pingTimer = 0, lastPong = 0, pollTimer = 0, pollStep = 0, retryTimer = 0, bootFallTimer = 0, bootFallBusy = false;
+const POLL_DELAYS = [5000, 15000, 30000];
+function stopPoll() { if (pollTimer) { clearTimeout(pollTimer); pollTimer = 0; } pollStep = 0; }
+function startPoll() {
+  if (pollTimer) return;
+  const run = async () => {
+    pollTimer = 0;
+    if (!document.hidden) { try { handle(await fetchSnapshot(), true); } catch {} }
+    if (!ws || ws.readyState !== 1) {
+      const delay = POLL_DELAYS[Math.min(pollStep++, POLL_DELAYS.length - 1)];
+      pollTimer = setTimeout(run, delay);
+    }
+  };
+  const delay = POLL_DELAYS[Math.min(pollStep++, POLL_DELAYS.length - 1)];
+  pollTimer = setTimeout(run, delay);
+}
 const authHeaders = () => (S.token ? { authorization: 'Bearer ' + S.token } : {});
 
 async function fetchSnapshot() {
@@ -1984,36 +1419,66 @@ async function fetchSnapshot() {
   return r.json();
 }
 
-async function boot() {
-  setConn('connecting');
-  if (!S.booted) showState('loading');
+function finishBoot() {
+  clearTimeout(bootFallTimer); bootFallTimer = 0;
+  const first = !S.booted;
+  S.booted = true;
+  if (first && !S.view) maybeWelcome();
+}
+
+async function bootFallback() {
+  if (S.booted || bootFallBusy) return;
+  bootFallBusy = true;
+  clearTimeout(bootFallTimer); bootFallTimer = 0;
   try {
     handle(await fetchSnapshot(), true);
-    S.booted = true;
-    if (S.view) { connectView(); return; }
-    connect();
-    maybeWelcome();
+    finishBoot();
+    if (S.view) {
+      if (!viewWs || viewWs.readyState > 1) connectView(true);
+    } else if (!ws || ws.readyState > 1) {
+      connect(true);
+    }
   } catch (e) {
-    if (e.expired) { setConn('denied'); showState('expired'); return; }
-    if (e.denied) { setConn('denied'); showState('locked'); return; }
+    try { ws && ws.close(); } catch {}
+    try { viewWs && viewWs.close(); } catch {}
+    clearTimeout(retryTimer); retryTimer = 0;
+    stopPoll();
+    stopViewPoll();
+    if (e.expired) { viewDead = true; setConn('denied'); showState('expired'); return; }
+    if (e.denied) { if (S.view) viewDead = true; setConn('denied'); showState('locked'); return; }
     setConn('retry');
     if (!S.booted) showState('error');
-    clearTimeout(retryTimer);
     retryTimer = setTimeout(boot, Math.min(backoff *= 2, 15000));
+  } finally {
+    bootFallBusy = false;
   }
 }
 
+async function boot() {
+  setConn('connecting');
+  if (!S.booted) showState('loading');
+  clearTimeout(retryTimer); retryTimer = 0;
+  clearTimeout(bootFallTimer);
+  viewDead = false;
+  // 初回ロードは WS 一本化(サーバーが接続時に snapshot を送る)。3秒以内に届かない/切断時のみ HTTP フォールバック
+  bootFallTimer = setTimeout(bootFallback, 3000);
+  if (S.view) connectView(); else connect();
+}
+
 let reconnects = 0;
-function connect() {
+function connect(noSnap = false) {
   if (S.view) return; // 閲覧専用リンクの接続は connectView が担当する
   clearTimeout(retryTimer);
   try { ws && ws.close(); } catch {}
-  const q = S.token ? `?token=${encodeURIComponent(S.token)}` : '';
+  const params = [];
+  if (S.token) params.push(`token=${encodeURIComponent(S.token)}`);
+  if (noSnap) params.push('noSnap=1');
+  const q = params.length ? `?${params.join('&')}` : '';
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws${q}`);
   const mine = ws;
   ws.onopen = () => {
     backoff = 1000; lastPong = Date.now(); setConn('live');
-    clearInterval(pollTimer); pollTimer = 0;
+    stopPoll();
     clearInterval(pingTimer);
     pingTimer = setInterval(() => {
       if (Date.now() - lastPong > 60000) { try { mine.close(); } catch {} return; }
@@ -2022,14 +1487,20 @@ function connect() {
   };
   ws.onmessage = (e) => {
     if (e.data === 'pong') { lastPong = Date.now(); if (S.pingSentAt) { S.pingMs = Date.now() - S.pingSentAt; S.pingSentAt = 0; } return; }
-    try { const j = JSON.parse(e.data); handle(j, j.t === 'snapshot'); window.WLNotify && WLNotify.onMessage(j); } catch (err) { console.error(err); }
+    try {
+      const j = JSON.parse(e.data);
+      handle(j, j.t === 'snapshot');
+      if (j.t === 'snapshot') finishBoot();
+      window.WLNotify && WLNotify.onMessage(j);
+    } catch (err) { console.error(err); }
   };
   ws.onclose = () => {
     if (mine !== ws) return;
-    reconnects++;
     clearInterval(pingTimer);
+    if (!S.booted) { bootFallback(); return; }
+    reconnects++;
     if (S.conn !== 'denied') setConn('retry');
-    if (!pollTimer) pollTimer = setInterval(async () => { try { handle(await fetchSnapshot(), true); } catch {} }, 5000);
+    startPoll();
     clearTimeout(retryTimer);
     retryTimer = setTimeout(connect, backoff = Math.min(backoff * 2, 15000));
   };
@@ -2040,6 +1511,7 @@ let viewWs = null, viewBackoff = 1000, viewPing = 0, viewPong = 0, viewDead = fa
 function startViewPoll() {
   if (S.viewTimer || viewDead) return;
   const tick = async () => {
+    if (document.hidden) return;
     try { handle(await fetchSnapshot(), true); }
     catch (e) { if (e.expired || e.denied) { viewDead = true; stopViewPoll(); setConn('denied'); showState(e.expired ? 'expired' : 'locked'); } }
   };
@@ -2047,10 +1519,10 @@ function startViewPoll() {
   S.viewTimer = setInterval(tick, 30000);
 }
 function stopViewPoll() { if (S.viewTimer) { clearInterval(S.viewTimer); S.viewTimer = 0; } }
-function connectView() {
+function connectView(noSnap = false) {
   if (!S.view || viewDead) return;
   try { viewWs && viewWs.close(); } catch {}
-  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?key=${encodeURIComponent(S.view)}`);
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?key=${encodeURIComponent(S.view)}${noSnap ? '&noSnap=1' : ''}`);
   viewWs = ws;
   ws.onopen = () => {
     viewBackoff = 1000; viewPong = Date.now(); setConn('live');
@@ -2067,14 +1539,16 @@ function connectView() {
     if (e.data === 'pong') { viewPong = Date.now(); if (S.pingSentAt) { S.pingMs = Date.now() - S.pingSentAt; S.pingSentAt = 0; } return; }
     try {
       const j = JSON.parse(e.data);
-      if (j.t === 'view-expired') { viewDead = true; setConn('denied'); showState('expired'); try { ws.close(); } catch {} return; }
+      if (j.t === 'view-expired') { viewDead = true; clearTimeout(bootFallTimer); setConn('denied'); showState('expired'); try { ws.close(); } catch {} return; }
       handle(j, j.t === 'snapshot');
+      if (j.t === 'snapshot') finishBoot();
     } catch (err) { console.error(err); }
   };
   ws.onclose = () => {
     if (viewWs !== ws) return;
     clearInterval(viewPing);
     if (viewDead) return;
+    if (!S.booted) { bootFallback(); return; }
     if (S.conn !== 'denied') setConn('retry');
     startViewPoll();
     clearTimeout(retryTimer);
@@ -2084,16 +1558,19 @@ function connectView() {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !S.booted) return;
-  if (S.view) { if (!viewWs || viewWs.readyState > 1) connectView(); else fetchSnapshot().then((j) => handle(j, true)).catch(() => {}); return; }
+  if (S.view) { if (!viewWs || viewWs.readyState > 1) connectView(); else try { viewWs.send('ping'); } catch {} return; }
   if (!ws || ws.readyState > 1) { backoff = 1000; connect(); }
 });
 
 /* ================= data ================= */
 function upsertTask(t) {
   let cur = S.tasks.get(t.id);
-  if (!cur) { cur = { steps: new Map(), order: [] }; S.tasks.set(t.id, cur); }
-  const { steps, ...rest } = t;
+  if (!cur) { cur = { steps: new Map(), order: [], stepsLoaded: true, stepCount: 0 }; S.tasks.set(t.id, cur); }
+  const { steps, stepsLoaded, stepCount, ...rest } = t;
   Object.assign(cur, rest);
+  if (stepsLoaded === true) cur.stepsLoaded = true;
+  else if (stepsLoaded === false && !cur.order.length) cur.stepsLoaded = false;
+  if (typeof stepCount === 'number') cur.stepCount = Math.max(stepCount, cur.order.length);
   return cur;
 }
 function upsertStep(s) {
@@ -2101,8 +1578,44 @@ function upsertStep(s) {
   if (!t) return null;
   const isNew = !t.steps.has(s.id);
   t.steps.set(s.id, s);
-  if (isNew) t.order.push(s.id);
+  if (isNew) {
+    t.order.push(s.id);
+    if (typeof t.stepCount === 'number') t.stepCount = Math.max(t.stepCount + 1, t.order.length);
+  }
   return { t, isNew };
+}
+const stepCountOf = (t) => (t.stepsLoaded === false ? (t.stepCount ?? t.steps.size) : Math.max(t.steps.size, t.stepCount || 0));
+const loadingSteps = new Set();
+async function ensureSteps(t, includeTree = false) {
+  if (!t) return;
+  const targets = includeTree ? treeOf(t.rootId) : [t];
+  const need = targets.filter((x) => x && x.stepsLoaded === false && !loadingSteps.has(x.id)).map((x) => x.id);
+  if (!need.length) return;
+  for (const id of need) loadingSteps.add(id);
+  try {
+    const q = `ids=${need.join(',')}${S.view ? '&key=' + encodeURIComponent(S.view) : ''}`;
+    const r = await fetch(`/api/task?${q}`, { cache: 'no-store', headers: S.view ? {} : authHeaders() });
+    if (!r.ok) return;
+    const j = await r.json();
+    const map = j.stepsByTask || {};
+    for (const tid of need) {
+      const tk = S.tasks.get(tid);
+      if (!tk) continue;
+      const list = map[tid] || map[String(tid)] || [];
+      const known = new Set(tk.order);
+      for (const s of list) { if (!known.has(s.id)) upsertStep(s); else tk.steps.set(s.id, s); }
+      tk.order.sort((a, b) => a - b);
+      tk.stepsLoaded = true;
+      tk.stepCount = Math.max(tk.stepCount || 0, tk.order.length);
+    }
+    const cur = S.tasks.get(S.sel);
+    if (cur && (need.includes(cur.id) || (cur.rootId === t.rootId && (mergedView(cur) || !el.session.hidden)))) {
+      buildSteps(cur);
+      refreshSelected(true);
+    }
+  } catch {} finally {
+    for (const id of need) loadingSteps.delete(id);
+  }
 }
 
 function handle(msg, quiet = false) {
@@ -2180,7 +1693,7 @@ function handle(msg, quiet = false) {
   if (t.id === S.sel) refreshSelected(false, fresh, msg.steps || []);
   else if (S.tasks.get(S.sel)?.rootId === t.rootId) {   // a teammate changed
     const cur = S.tasks.get(S.sel); renderHead(cur); renderSession(); commsRender(cur);
-    if (mergedView(cur) && (msg.steps || []).length) buildSteps(cur);
+    if (mergedView(cur) && (msg.steps || []).length) patchMergedSteps(cur, t, fresh, msg.steps || []);
   }
 }
 
@@ -2258,8 +1771,10 @@ function select(id, opts = {}) {
   history.replaceState(null, '', `#t=${id}`);
   railDirty();
   el.state.innerHTML = ''; el.task.hidden = false;
-  buildSteps(S.tasks.get(id));
+  const selTask = S.tasks.get(id);
+  buildSteps(selTask);
   refreshSelected(true);
+  ensureSteps(selTask, treeOf(selTask.rootId).length > 1);
   if (changed && motion()) gsap.fromTo(el.task, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.28, ease: 'power3.out', clearProps: 'transform,opacity' });
 }
 
@@ -2267,7 +1782,7 @@ function refreshSelected(quiet, freshIds = [], touched = []) {
   const t = S.tasks.get(S.sel); if (!t) return;
   S.sig = sig(t);
   renderHead(t); renderSession(); renderNow(t, quiet); renderPlan(t); commsRender(t);
-  el.count.textContent = `${mergedView(t) ? stepItems(t).length : t.steps.size}件`;
+  el.count.textContent = `${mergedView(t) ? stepItems(t).length : stepCountOf(t)}件`;
   const nearBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 160;
   for (const s of touched) {
     let li = S.stepEls.get(s.id);
@@ -2302,20 +1817,85 @@ function buildSteps(t) {
     frag.appendChild(li);
   });
   el.steps.appendChild(frag);
-  el.count.textContent = `${items.length}件`;
+  if (!items.length && t.stepsLoaded === false && (t.stepCount || 0) > 0) {
+    el.steps.innerHTML = '<li class="step"><div class="s-body"><div class="s-title" style="color:var(--color-muted)">ステップを読み込んでいます…</div></div></li>';
+  }
+  el.count.textContent = `${merged ? items.length : stepCountOf(t)}件`;
   for (const b of $('#scopeBox').querySelectorAll('[data-scope]')) b.setAttribute('aria-pressed', String(b.dataset.scope === (merged ? 'all' : 'self')));
 }
+// mergedView で他エージェントのステップが1件届いたときに全破棄せず差分挿入・更新する
+function patchMergedSteps(cur, owner, freshIds, touched) {
+  S.sig = sig(cur);
+  const nearBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 160;
+  for (const s of touched) {
+    let li = S.stepEls.get(s.id);
+    if (li) {
+      const prevEl = li.previousElementSibling;
+      const prevOwner = prevEl ? S.tasks.get(Number(prevEl.dataset.owner)) : null;
+      const prevStep = prevOwner ? prevOwner.steps.get(Number(prevEl.dataset.id)) : null;
+      fillStep(li, owner, s, { owner: true, prev: prevStep });
+      continue;
+    }
+    li = document.createElement('li');
+    li.className = 'step';
+    S.stepEls.set(s.id, li);
+    // 末尾から比較して作成時刻・ID順の挿入位置を探す(通常は末尾O(1))
+    let ref = null;
+    for (let c = el.steps.lastElementChild; c; c = c.previousElementSibling) {
+      const cAt = Number(c.dataset.at || 0), cId = Number(c.dataset.id || 0);
+      if (cAt < s.createdAt || (cAt === s.createdAt && cId < s.id)) break;
+      ref = c;
+    }
+    const prevEl = ref ? ref.previousElementSibling : el.steps.lastElementChild;
+    const prevOwner = prevEl ? S.tasks.get(Number(prevEl.dataset.owner)) : null;
+    const prevStep = prevOwner ? prevOwner.steps.get(Number(prevEl.dataset.id)) : null;
+    fillStep(li, owner, s, { owner: true, prev: prevStep });
+    if (ref) el.steps.insertBefore(li, ref); else el.steps.appendChild(li);
+    if (freshIds.includes(s.id) && motion()) {
+      gsap.fromTo(li, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.36, ease: 'power3.out', clearProps: 'transform,opacity' });
+      const band = li.querySelector('.s-body');
+      gsap.fromTo(band, { backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--color-accent-soft').trim() }, { backgroundColor: 'transparent', duration: 1.4, ease: 'power2.out', clearProps: 'backgroundColor' });
+    }
+  }
+  el.count.textContent = `${stepItems(cur).length}件`;
+  if (freshIds.length && !S.newestFirst && nearBottom) scrollTo({ top: document.documentElement.scrollHeight, behavior: reduced ? 'auto' : 'smooth' });
+}
 
-S.shots = new Map(); S.pend = { note: [], req: [] };
+S.shots = new Map();
+S.shotsBy = { stepId: new Map(), noteId: new Map(), directiveId: new Map() };
+S.pend = { note: [], req: [] };
+function clearShots() { S.shots.clear(); S.shotsBy.stepId.clear(); S.shotsBy.noteId.clear(); S.shotsBy.directiveId.clear(); }
+function indexShot(sh) {
+  if (!sh) return;
+  const prev = S.shots.get(sh.shotId);
+  if (prev) {
+    for (const col of ['stepId', 'noteId', 'directiveId']) {
+      if (prev[col] != null && prev[col] !== sh[col]) {
+        const arr = S.shotsBy[col].get(prev[col]);
+        if (arr) { const idx = arr.findIndex((x) => x.shotId === sh.shotId); if (idx >= 0) arr.splice(idx, 1); }
+      }
+    }
+  }
+  S.shots.set(sh.shotId, sh);
+  for (const col of ['stepId', 'noteId', 'directiveId']) {
+    const key = sh[col];
+    if (key == null) continue;
+    let arr = S.shotsBy[col].get(key);
+    if (!arr) { arr = []; S.shotsBy[col].set(key, arr); }
+    const idx = arr.findIndex((x) => x.shotId === sh.shotId);
+    if (idx >= 0) arr[idx] = sh;
+    else { arr.push(sh); if (arr.length > 1 && arr[arr.length - 2].shotId > sh.shotId) arr.sort((a, b) => a.shotId - b.shotId); }
+  }
+}
 const shotUrl = (id) => `/api/shot?id=${id}${S.token ? '&token=' + encodeURIComponent(S.token) : ''}`;
-const shotsOf = (col, id) => [...S.shots.values()].filter((x) => x[col] === id).sort((a, b) => a.shotId - b.shotId);
+const shotsOf = (col, id) => (id == null ? [] : S.shotsBy[col]?.get(id) || []);
 // スクリーンショットのサムネイル(押すと拡大表示)
 const thumbs = (list) => (list.length ? `<div class="thumbs">${list.map((x, i) => `<button class="thumb" type="button" data-shot="${x.shotId}" data-group="${list.map((y) => y.shotId).join(',')}" aria-label="スクリーンショット ${i + 1}/${list.length} を開く${x.caption ? ': ' + esc(x.caption) : ''}"><img src="${shotUrl(x.shotId)}" alt="${esc(x.caption || 'スクリーンショット')}" loading="lazy" decoding="async"></button>`).join('')}</div>` : '');
 const shotsHtml = (stepId) => thumbs(shotsOf('stepId', stepId));
 function fillStep(li, t, s, opt = {}) {
   const k = KIND[s.kind] || KIND.note;
   const idx = t.order.indexOf(s.id), prev = opt.prev !== undefined ? opt.prev : idx > 0 ? t.steps.get(t.order[idx - 1]) : null;
-  li.dataset.status = s.status; li.dataset.kind = s.kind; li.dataset.id = s.id; li.dataset.owner = t.id;
+  li.dataset.status = s.status; li.dataset.kind = s.kind; li.dataset.id = s.id; li.dataset.owner = t.id; li.dataset.at = s.createdAt;
   const dur = s.endedAt ? s.endedAt - s.createdAt : 0;
   let state = '';
   if (s.status === 'running') state = `<span class="s-state run">実行中 <span class="num live" data-kind="since" data-t0="${s.createdAt}">${clock(nowMs() - s.createdAt)}</span></span>`;
@@ -2355,7 +1935,7 @@ function renderHead(t) {
     <dl class="stats">
       <div><dt>開始</dt><dd class="num">${hms(t.startedAt)}</dd></div>
       <div><dt>${run ? '経過' : '所要時間'}</dt><dd class="num live" data-kind="elapsed" data-t0="${t.startedAt}" data-t1="${end}">${clock((end || nowMs()) - t.startedAt)}</dd></div>
-      <div><dt>ステップ</dt><dd class="num">${t.steps.size}件</dd></div>
+      <div><dt>ステップ</dt><dd class="num">${stepCountOf(t)}件</dd></div>
       <div><dt>最終更新</dt><dd class="num">${run ? `<span class="live" data-kind="ago" data-t0="${t.updatedAt}">${clock(nowMs() - t.updatedAt)}前</span>` : hms(t.updatedAt)}</dd></div>
     </dl>
     <div class="head-links"><a class="btn small" href="/replay?task=${t.rootId}&play=1" title="この作業の流れを、時間軸に沿って再生する"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span>リプレイ</span></a></div>`;
@@ -2432,7 +2012,7 @@ function paintSession(st) {
 $('#scopeBox').addEventListener('click', (e) => {
   const b = e.target.closest('[data-scope]'); if (!b) return;
   S.scope = b.dataset.scope; store.set('scope', S.scope);
-  const t = S.tasks.get(S.sel); if (t) buildSteps(t);
+  const t = S.tasks.get(S.sel); if (t) { buildSteps(t); if (S.scope === 'all') ensureSteps(t, true); }
 });
 el.session.addEventListener('click', (e) => {
   const b = e.target.closest('.member,.lane'); if (!b) return;
@@ -2602,6 +2182,7 @@ $('#welcome').addEventListener('close', () => { welClear(); store.set('welcomed'
 document.addEventListener('click', async (e) => {
   const c = e.target.closest('[data-copy],[data-copy-brief],[data-copy-endpoint],[data-retry],#copyLog'); if (!c) return;
   if (c.hasAttribute('data-retry')) { backoff = 1000; boot(); return; }
+  if (c.id === 'copyLog') { const cur = S.tasks.get(S.sel); if (cur && cur.stepsLoaded === false) await ensureSteps(cur, false); }
   const text = c.id === 'copyLog' ? logMarkdown(S.tasks.get(S.sel)) : c.hasAttribute('data-copy-brief') ? museBrief() : c.getAttribute('data-copy') || endpoint();
   try { await navigator.clipboard.writeText(text); } catch {
     const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
@@ -2666,6 +2247,7 @@ function applyOrder() {
 el.order.addEventListener('click', () => { S.newestFirst = !S.newestFirst; store.set('order', S.newestFirst ? 'new' : 'old'); applyOrder(); });
 function applySound() {
   if (S.sound && S.sfx === 'earshot') loadSamples();
+  else if (S.sound && THEME_SOUND_NAMES.has(S.sfx)) ensureThemeSynths();
   el.sound.setAttribute('aria-pressed', String(S.sound));
   el.sound.innerHTML = icon(S.sound ? 'volume-2' : 'volume-x');
   el.sound.setAttribute('aria-label', S.sound ? '通知音をオフにする' : '通知音をオンにする');
@@ -2734,6 +2316,7 @@ function applyTheme() {
   document.querySelector('meta[name="theme-color"]').setAttribute('content', t ? t.color : '#f7f9fa');
   S.sfx = (t && t.sound) || S.sfxBase;
   if (S.sound && S.sfx === 'earshot') loadSamples();
+  else if (S.sound && THEME_SOUND_NAMES.has(S.sfx)) ensureThemeSynths();
   applySfxMode(); renderThemeBtn(); renderSfxTest(); applyMode();
   if (S.theme === 'dynamic') dynStart(); else dynStop();
 }
@@ -2745,9 +2328,12 @@ function renderThemeBtn() {
   b.title = 'テーマを選ぶ';
   b.setAttribute('aria-label', 'テーマ: ' + (t ? t.name : '標準') + '。押すとテーマを選ぶダイアログを開く');
 }
-function setTheme(id, hear = true) {
+async function setTheme(id, hear = true) {
   S.theme = id; store.set('theme', id); applyTheme();
-  if (hear) { const was = S.sound; S.sound = true; sfx.done(); S.sound = was; }   // 音がオフでも、切り替えた音を1回だけ聞かせる
+  if (hear) {
+    if (THEME_SOUND_NAMES.has(S.sfx)) await ensureThemeSynths();
+    const was = S.sound; S.sound = true; sfx.done(); S.sound = was;
+  }   // 音がオフでも、切り替えた音を1回だけ聞かせる
 }
 // サーバーが持っている獲得済みの一覧に合わせる(他の端末で獲得したテーマも、ここで使えるようになる)
 function setThemes(list) {
@@ -2802,29 +2388,33 @@ renderRailBadges();
 const isChromium = navigator.userAgentData?.brands?.some((b) => b.brand === 'Chromium') ?? false;
 const lgReduced = matchMedia('(prefers-reduced-transparency: reduce)').matches;
 function makeDisplacementMap(w, h, r, bezel) {
+  // 1/4 解像度で生成し feImage(preserveAspectRatio="none") で補間拡大(描画負荷を約1/16に削減)
+  const scale = 0.25;
+  const sw = Math.max(4, Math.round(w * scale)), sh = Math.max(4, Math.round(h * scale));
+  const sr = r * scale, sb = Math.max(1, bezel * scale);
   const canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
+  canvas.width = sw; canvas.height = sh;
   const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(w, h);
+  const img = ctx.createImageData(sw, sh);
   const sdf = (x, y) => {
-    const qx = Math.abs(x - w / 2) - (w / 2 - r);
-    const qy = Math.abs(y - h / 2) - (h / 2 - r);
-    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+    const qx = Math.abs(x - sw / 2) - (sw / 2 - sr);
+    const qy = Math.abs(y - sh / 2) - (sh / 2 - sr);
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - sr;
   };
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
+  for (let y = 0; y < sh; y++) {
+    for (let x = 0; x < sw; x++) {
       const inset = -sdf(x, y);
       let dx = 0, dy = 0;
-      if (inset > 0 && inset < bezel) {
+      if (inset > 0 && inset < sb) {
         const nx = sdf(x + 1, y) - sdf(x - 1, y);
         const ny = sdf(x, y + 1) - sdf(x, y - 1);
         const len = Math.hypot(nx, ny) || 1;
-        const t = 1 - inset / bezel;
+        const t = 1 - inset / sb;
         const strength = t * t;
         dx = (-nx / len) * strength;
         dy = (-ny / len) * strength;
       }
-      const i = (y * w + x) * 4;
+      const i = (y * sw + x) * 4;
       img.data[i] = 128 + dx * 127;
       img.data[i + 1] = 128 + dy * 127;
       img.data[i + 2] = 128;
@@ -2869,563 +2459,48 @@ function lgApply(surface, sizeEl) {
     rec = { fe, dm, id, sizeEl }; lgState.set(surface, rec);
   }
   surface.style.backdropFilter = `url(#${rec.id}) blur(1px) saturate(160%)`;
-  const rad = parseFloat(getComputedStyle(src).borderTopLeftRadius) || 20;
+  const rad = Math.min(parseFloat(getComputedStyle(src).borderTopLeftRadius) || 20, 40);
+  if (rec.w === w && rec.h === h && rec.rad === rad) return;
+  rec.w = w; rec.h = h; rec.rad = rad;
   const bezel = Math.min(28, Math.max(8, Math.floor(Math.min(w, h) / 3)));
   rec.fe.setAttribute('width', w);
   rec.fe.setAttribute('height', h);
-  rec.fe.setAttribute('href', makeDisplacementMap(w, h, Math.min(rad, 40), bezel));
+  rec.fe.setAttribute('href', makeDisplacementMap(w, h, rad, bezel));
 }
 function lgSchedule(surface, sizeEl) { if (lgTimers.has(surface)) clearTimeout(lgTimers.get(surface)); lgTimers.set(surface, setTimeout(() => lgApply(surface, sizeEl), 150)); }
 function lgWatch(surface, sizeEl) { if (!surface || !isChromium) return; new ResizeObserver(() => lgSchedule(surface, sizeEl)).observe(sizeEl || surface); lgSchedule(surface, sizeEl); }
 lgApplyOpacity();
 lgWatch(document.querySelector('.bar'));
-lgWatch(document.getElementById('now'));
+// #now はステップ更新ごとに高さが変わるため ResizeObserver + 同期SDF再生成の対象外にし、CSS backdrop-filter で軽量表示する
 document.querySelectorAll('dialog.wiz, dialog.lb').forEach((d) => lgWatch(d));
 
-/* ---- デバッグウィンドウ: バージョン表示を5回タップで開く。タイトルバーを掴んで移動、右下のつまみでリサイズ ---- */
+/* ---- デバッグウィンドウ: バージョン表示を5回タップまたは Ctrl+; で /debug.js を遅延ロード ---- */
 {
-  const win = document.getElementById('dbgWin'), bodyEl = document.getElementById('dbgInfo'), heroVer = document.getElementById('dbgHeroVer');
-  const bgPath = document.getElementById('dbgBgPath'), clip = win.querySelector('.dbgwin-clip');
-  /* 角はR20+スムージング60%(Figma式): 角の届く範囲は 20*1.6=32px、ベジェでなめらかに */
-  const shape = () => {
-    const w = win.clientWidth, h = win.clientHeight; if (!w || !h) return;
-    const a = Math.min(20 * 1.6, w / 2, h / 2), k = a * 0.7;
-    const d = `M ${a} 0 H ${w - a} C ${w - a + k} 0 ${w} ${a - k} ${w} ${a} V ${h - a} C ${w} ${h - a + k} ${w - a + k} ${h} ${w - a} ${h} H ${a} C ${a - k} ${h} 0 ${h - a + k} 0 ${h - a} V ${a} C 0 ${a - k} ${a - k} 0 ${a} 0 Z`;
-    bgPath.setAttribute('d', d);
-    clip.style.clipPath = `path("${d}")`;
-  };
-  new ResizeObserver(() => { shape(); lgSchedule(clip, win); }).observe(win);
   const t0 = Date.now();
-  let taps = [], refresh = null;
-  const row = (k, v) => `<div class="dbg-row"><span class="dbg-k">${k}</span><span class="dbg-v">${v}</span></div>`;
-  /* 情報の行はこの配列が正本。行を増やすときはここに1行足すだけ */
-  let dbgBattery = '—', dbgHealth = '—';
-  const DBG_ROWS = [
-    ['バージョン', () => esc(document.getElementById('railVer').textContent || '—')],
-    ['接続', () => ws && ws.readyState === 1 ? '接続中' : '切断'],
-    ['タスク', () => { const t = [...S.tasks.values()]; return `${t.length}件（ルート${t.filter(isRoot).length}・実行中${t.filter((x) => x.status === 'running').length}）`; }],
-    ['ステップ', () => `${[...S.tasks.values()].reduce((n, t) => n + (!t.steps ? 0 : typeof t.steps.size === 'number' ? t.steps.size : Array.isArray(t.steps) ? t.steps.length : 0), 0)}件`],
-    ['司令・要求', () => { const d = [...S.dirs.values()]; return `${d.length}件（未処理${d.filter((x) => x.status === 'posted' || x.status === 'accepted').length}）`; }],
-    ['伝言', () => `${S.notes.size}件`],
-    ['確認待ち', () => `${S.approvals.size}件`],
-    ['テーマ', () => `${(THEMES[S.theme] || { name: '標準' }).name}（解放済み${S.themes.length}）`],
-    ['ベータモード', () => betaOn() ? 'オン' : 'オフ'],
-    ['バッジ', () => `解放済み${S.badges.length}`],
-    ['屈折の強さ', () => `${LG_SCALE}（固定）`],
-    ['透明度', () => `${lgTransVal}（デフォルト 60）`],
-    ['エージェント', () => [...S.agents.values()].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, 6).map((a) => `${esc(a.name)}（${a.lastSeen ? new Date(a.lastSeen).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '—'}）`).join('、') || '—'],
-    ['画面', () => `${innerWidth}×${innerHeight}（DPR ${devicePixelRatio}）`],
-    ['CPUコア数', () => `${navigator.hardwareConcurrency || '—'}コア`],
-    ['端末のメモリ', () => navigator.deviceMemory ? `約${navigator.deviceMemory} GB` : '不明'],
-    ['ブラウザ', () => { const ua = navigator.userAgent; return /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '不明'; }],
-    ['開いてから', () => { const el = Math.floor((Date.now() - t0) / 1000); return el >= 3600 ? `${Math.floor(el / 3600)}時間${Math.floor(el % 3600 / 60)}分` : el >= 60 ? `${Math.floor(el / 60)}分${el % 60}秒` : `${el}秒`; }],
-    ['回線', () => navigator.onLine ? 'オンライン' : 'オフライン'],
-    ['完了タスク', () => `${[...S.tasks.values()].filter((x) => x.status === 'done').length}件`],
-    ['画像', () => `${S.shots.size}件`],
-    ['最終受信', () => S.lastAt ? `${new Date(S.lastAt).toLocaleTimeString('ja-JP')}（${Math.max(0, Math.round((Date.now() - S.lastAt) / 1000))}秒前）` : '—'],
-    ['ホスト', () => location.host],
-    ['言語', () => navigator.language || '—'],
-    ['タイムゾーン', () => Intl.DateTimeFormat().resolvedOptions().timeZone || '—'],
-    ['タッチ操作', () => navigator.maxTouchPoints > 0 ? `対応（${navigator.maxTouchPoints}点）` : 'なし'],
-    ['端末の配色', () => matchMedia('(prefers-color-scheme: dark)').matches ? 'ダーク' : 'ライト'],
-    ['画面の向き', () => innerWidth >= innerHeight ? '横向き' : '縦向き'],
-    ['動きを減らす（端末）', () => reduced ? 'オン' : 'オフ'],
-    ['保存量', () => { let n = 0; try { for (const k of Object.keys(localStorage)) n += (localStorage.getItem(k) || '').length + k.length; } catch {} return `約${(n / 1024).toFixed(1)} KB`; }],
-    ['バッテリー', () => dbgBattery],
-  ];
-  /* 接続の行も同じ作り。行を増やすときはここに足すだけ */
-  const DBG_CONN = [
-    ['状態', () => ({ live: '接続中（ライブ）', retry: '再接続中', denied: '拒否されました', error: 'エラー', boot: '接続中' }[S.conn] || S.conn || '—')],
-    ['接続先', () => location.host],
-    ['プロトコル', () => location.protocol === 'https:' ? 'wss（暗号化）' : 'ws'],
-    ['回線の種類', () => (navigator.connection && navigator.connection.effectiveType) || '不明'],
-    ['最終受信', () => S.lastAt ? `${new Date(S.lastAt).toLocaleTimeString('ja-JP')}（${Math.max(0, Math.round((Date.now() - S.lastAt) / 1000))}秒前）` : '—'],
-    ['応答時間', () => S.pingMs ? `${S.pingMs} ミリ秒` : '未測定'],
-    ['モード', () => S.view ? '閲覧専用リンク' : '通常'],
-    ['再接続', () => `${reconnects}回`],
-    ['サーバー', () => dbgHealth],
-  ];
-  const connEl = document.getElementById('dbgConn');
-  const notifyEl = document.getElementById('dbgNotify');
-  const nPref = (k) => { const n = window.WLNotify && WLNotify.state; return n && n.srv && n.srv.prefs ? (n.srv.prefs[k] ? 'オン' : 'オフ') : '—'; };
-  const DBG_NOTIFY = [
-    ['通知の許可', () => !('Notification' in window) ? '未対応' : ({ granted: '許可済み', denied: '拒否', default: '未設定' }[Notification.permission] || Notification.permission)],
-    ['プッシュ購読', () => { const n = window.WLNotify && WLNotify.state; return n && n.srv ? (n.srv.subscribed ? '登録済み' : '未登録') : '—'; }],
-    ['登録デバイス', () => { const n = window.WLNotify && WLNotify.state; return n && n.srv ? `${n.srv.devices || 0}台` : '—'; }],
-    ['この端末', () => { const n = window.WLNotify && WLNotify.state; return n ? (n.local ? 'ローカル通知あり' : 'プッシュのみ') : '—'; }],
-    ['確認待ちの通知', () => nPref('approval')],
-    ['伝言の通知', () => nPref('note')],
-    ['完了の通知', () => nPref('done')],
-    ['失敗の通知', () => nPref('failed')],
-  ];
-  /* 「このMacについて」風のWorkline情報ペイン(サイドバー上部のWorklineを押すと開く)。行の作りは情報ペインと同じ */
-  const aboutEl = document.getElementById('dbgAbout'), aboutStorageEl = document.getElementById('dbgAboutStorage'), aboutVerEl = document.getElementById('dbgAboutVer');
-  const DBG_ABOUT = [
-    ['ボード名', () => esc(location.host)],
-    ['バージョン', () => esc(document.getElementById('railVer').textContent || '—')],
-    ['モード', () => `${S.view ? '閲覧専用リンク' : '通常'}${betaOn() ? '（ベータモード）' : ''}`],
-    ['サーバー', () => dbgHealth],
-    ['エージェント', () => { const a = [...S.agents.values()].sort((x, y) => y.lastSeen - x.lastSeen); return a.length ? `${a.length}件（${a.slice(0, 4).map((x) => esc(x.name)).join('、')}${a.length > 4 ? ' ほか' : ''}）` : '—'; }],
-    ['タスク', () => { const t = [...S.tasks.values()]; return `${t.length}件（実行中${t.filter((x) => x.status === 'running').length}・完了${t.filter((x) => x.status === 'done').length}）`; }],
-    ['司令・要求', () => `${S.dirs.size}件`],
-    ['伝言', () => `${S.notes.size}件`],
-    ['テーマ', () => `${(THEMES[S.theme] || { name: '標準' }).name}（解放済み${S.themes.length}）`],
-    ['バッジ', () => `解放済み${S.badges.length}`],
-  ];
-  const DBG_ABOUT_STORAGE = [
-    ['ローカル保存量', () => { let n = 0; try { for (const k of Object.keys(localStorage)) n += (localStorage.getItem(k) || '').length + k.length; } catch {} return `約${(n / 1024).toFixed(1)} KB（この端末）`; }],
-    ['画像', () => `${S.shots.size}件`],
-    ['サーバー側の容量', () => '「接続」のDO健康診断で確認できます'],
-  ];
-  function renderDbg() {
-    if (aboutEl) aboutEl.innerHTML = DBG_ABOUT.map(([k, f]) => row(k, f())).join('');
-    if (aboutStorageEl) aboutStorageEl.innerHTML = DBG_ABOUT_STORAGE.map(([k, f]) => row(k, f())).join('');
-    if (aboutVerEl) aboutVerEl.textContent = `バージョン ${document.getElementById('railVer').textContent || '—'}`;
-    bodyEl.innerHTML = DBG_ROWS.map(([k, f]) => row(k, f())).join('');
-    if (connEl) connEl.innerHTML = DBG_CONN.map(([k, f]) => row(k, f())).join('');
-    if (notifyEl) notifyEl.innerHTML = DBG_NOTIFY.map(([k, f]) => row(k, f())).join('');
-    heroVer.textContent = document.getElementById('railVer').textContent || '—';
-    if (dbgQuery) applyDbgSearch();
-  }
-  function clampDbg() {
-    if (win.classList.contains('mini') || win.classList.contains('zoom')) return;
-    const r = win.getBoundingClientRect();
-    const w = Math.min(r.width, innerWidth - 16), h = Math.min(r.height, innerHeight - 16);
-    const x = Math.min(Math.max(8, r.left), Math.max(8, innerWidth - w - 8));
-    const y = Math.min(Math.max(8, r.top), Math.max(8, innerHeight - h - 8));
-    win.style.left = x + 'px'; win.style.top = y + 'px'; win.style.right = 'auto'; win.style.bottom = 'auto';
-    win.style.width = w + 'px'; win.style.height = h + 'px';
-  }
-  function closeDbg() { win.hidden = true; if (refresh) { clearInterval(refresh); refresh = null; } }
-  function openDbg() {
-    if (S.view) return; // 閲覧専用リンクではデバッグウィンドウを開かない(設定変更の入口のため)
-    if (!win.hidden) { closeDbg(); return; }
-    win.hidden = false;
-    let sidePref = ''; try { sidePref = store.get('dbgside', ''); } catch {}
-    win.classList.toggle('side-closed', sidePref ? sidePref === 'closed' : innerWidth < 640);
-    try { const p = JSON.parse(store.get('dbgwin', '')); if (p && p.w >= 260) { win.style.left = p.x + 'px'; win.style.top = p.y + 'px'; win.style.right = 'auto'; win.style.width = p.w + 'px'; win.style.height = p.h + 'px'; } } catch {}
-    renderDbg(); requestAnimationFrame(() => { clampDbg(); shape(); lgApply(clip, win); }); refresh = setInterval(renderDbg, 1000); refreshPaidState();
-    try { document.getElementById('dbgSoundSel').value = S.sound ? '1' : '0'; document.getElementById('dbgAnimSel').value = store.get('noanim', '0'); document.getElementById('dbgFontSel').value = store.get('fsize', '16'); } catch {}
-    try { document.getElementById('dbgBetaSel').value = betaOn() ? '1' : '0'; document.getElementById('dbgBetaBadge').hidden = !betaOn(); } catch {}
-    try { document.getElementById('dbgGlassSel').value = store.get('glass', '0') === '1' ? '1' : '0'; document.getElementById('dbgGlassBadge').hidden = store.get('glass', '0') !== '1'; } catch {}
-    try {
-      document.getElementById('dbgSoundSel2').value = S.sound ? 'on' : 'off';
-      document.getElementById('dbgSfxSel').value = S.sfxBase;
-      document.getElementById('dbgOrderSel').value = S.newestFirst ? 'new' : 'old';
-      const t = THEMES[S.theme];
-      document.getElementById('dbgThemeSound').textContent = t ? `${t.name}（${t.sound ? '専用の音' : '基本の音'}）` : '標準（基本の音）';
-    } catch {}
-    if (navigator.getBattery) navigator.getBattery().then((b) => { dbgBattery = `${Math.round(b.level * 100)}%${b.charging ? '（充電中）' : ''}`; }).catch(() => {});
-    fetch('/api/health').then((r) => r.json()).then((j) => { dbgHealth = `正常（v${j.version}）`; }).catch(() => { dbgHealth = '応答なし'; });
-    if (window.WLNotify && WLNotify.refresh) WLNotify.refresh();
-    try { if (store.get('dbgcat', 'info') === 'share') loadShare(); } catch {}
-    setTimeout(() => { try { loadRemoteNotes(); } catch {} }, 0);
-  }
-  document.getElementById('dbgClose').addEventListener('click', closeDbg);
-  document.getElementById('dbgMini').addEventListener('click', () => {
-    if (win.classList.contains('mini')) {
-      win.classList.remove('mini');
-      if (win.dataset.h) {
-        win.style.height = win.dataset.h + 'px';
-        const r = win.getBoundingClientRect();
-        try { store.set('dbgwin', JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Number(win.dataset.h) })); } catch {}
+  let taps = [], dbgApi = null, dbgLoading = null;
+  async function openDbgLazy() {
+    if (S.view) return;
+    if (!dbgApi) {
+      if (!dbgLoading) {
+        dbgLoading = import('/debug.js').then((m) => (dbgApi = m.initDebug({
+          S, store, esc, THEMES, LG_SCALE, getLgTransVal: () => lgTransVal, lgSetTrans, lgApply, lgSchedule,
+          applyAnimPref, applyFontPref, applySound, applySfxMode, applyOrder,
+          setTheme, setThemes, setBadges, sfx, authHeaders, fetchSnapshot, handle,
+          connect, connectView, getWs: () => ws, getViewWs: () => viewWs, getReconnects: () => reconnects,
+          resetBackoff: () => { backoff = 1000; }, isRoot, stepCountOf, reduced, t0,
+        }))).catch(() => { dbgLoading = null; return null; });
       }
+      await dbgLoading;
     }
-    else {
-      let fullH = 0, fromZoom = false;
-      if (win.classList.contains('zoom')) {
-        /* 最大化中は先に最大化を解除してから畳む。ジオメトリは dataset.geo が正本 */
-        win.classList.remove('zoom'); fromZoom = true;
-        try { const g = JSON.parse(win.dataset.geo); win.style.left = g.x + 'px'; win.style.top = g.y + 'px'; win.style.right = 'auto'; win.style.width = g.w + 'px'; win.style.height = g.h + 'px'; store.set('dbgwin', win.dataset.geo); fullH = g.h; } catch {}
-      }
-      win.dataset.h = fullH || Math.round(win.getBoundingClientRect().height);
-      win.classList.add('mini');
-      win.style.height = document.getElementById('dbgBar').offsetHeight + 'px';
-      if (!fromZoom) savePos();
-    }
-  });
-  document.getElementById('dbgZoom').addEventListener('click', () => {
-    if (win.classList.contains('zoom')) {
-      win.classList.remove('zoom');
-      try { const g = JSON.parse(win.dataset.geo); win.style.left = g.x + 'px'; win.style.top = g.y + 'px'; win.style.right = 'auto'; win.style.width = g.w + 'px'; win.style.height = g.h + 'px'; store.set('dbgwin', win.dataset.geo); } catch {}
-    } else {
-      const r = win.getBoundingClientRect();
-      const wasMini = win.classList.contains('mini');
-      if (wasMini) win.classList.remove('mini');
-      win.dataset.geo = JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: wasMini && win.dataset.h ? Number(win.dataset.h) : Math.round(r.height) });
-      win.classList.add('zoom');
-      win.style.left = '0px'; win.style.top = '0px'; win.style.right = 'auto';
-      win.style.width = innerWidth + 'px'; win.style.height = innerHeight + 'px';
-      savePos();
-    }
-  });
-  const tintEl = document.getElementById('dbgTint'), tintVal = document.getElementById('dbgTintVal');
-  tintEl.value = lgTransVal; tintVal.textContent = lgTransVal;
-  tintEl.addEventListener('input', () => { lgSetTrans(Number(tintEl.value)); tintVal.textContent = tintEl.value; });
-  document.getElementById('dbgTintReset').addEventListener('click', () => { lgSetTrans(60); tintEl.value = 60; tintVal.textContent = '60'; });
-  /* ベータモード(この端末にだけ保存)。オンのときだけ、ベータ専用カテゴリがサイドバーに現れる */
-  const betaOn = () => { try { return store.get('beta', '0') === '1'; } catch { return false; } };
-  /* カテゴリはこの定義が正本。増やすときはここに1行足して、対応する .dbg-pane をマークアップに置くだけ。beta: true のカテゴリはベータモードのときだけ出す */
-  const DBG_CATS = [
-    { id: 'info', name: '情報', icon: 'i-clipboard-list', color: '#8e8e93' },
-    { id: 'conn', name: '接続', icon: 'i-wifi', color: '#34c759' },
-    { id: 'display', name: '表示', icon: 'i-palette', color: '#0071e3' },
-    { id: 'sound', name: 'サウンド', icon: 'i-volume-2', color: '#ff6482' },
-    { id: 'notify', name: '通知', icon: 'i-bell', color: '#ff3b30' },
-    { id: 'actions', name: '操作', icon: 'i-wrench', color: '#ff9500' },
-    { id: 'share', name: '共有', icon: 'i-globe', color: '#5856d6' },
-    { id: 'beta', name: 'ベータ', icon: 'i-flask-conical', color: '#ff9500' },
-    { id: 'upgrade', name: 'アップグレード', icon: 'i-circle-arrow-up', color: '#ffcc00', beta: true },
-    { id: 'help', name: 'ヘルプ', icon: 'i-circle-help', color: '#af52de' },
-    { id: 'notes', name: 'リリースノート', icon: 'i-book-open', color: '#64d2ff' },
-  ];
-  const visibleCats = () => DBG_CATS.filter((c) => !c.beta || betaOn());
-  const navEl = document.getElementById('dbgNav');
-  const selectCat = (id) => {
-    if (id !== 'about' && !visibleCats().some((c) => c.id === id)) id = 'beta'; // ベータ専用カテゴリをベータオフで開こうとしたら「ベータ」へ(about はサイドバーに無い常時有効ペイン)
-    navEl.querySelectorAll('.dbg-nav-it').forEach((b) => b.classList.toggle('on', b.dataset.cat === id));
-    win.querySelectorAll('.dbg-pane').forEach((p) => { p.hidden = p.dataset.pane !== id; });
-    try { store.set('dbgcat', id); } catch {}
-    if (id === 'share') setTimeout(() => { try { loadShare(); } catch {} }, 0); // loadShare はブロック末尾で定義されるため遅延呼び出し
-  };
-  const renderDbgNav = () => {
-    navEl.innerHTML = visibleCats().map((c) => `<button class="dbg-nav-it" type="button" data-cat="${c.id}"><span class="dbg-nav-ic" style="background:${c.color}"><svg class="ic" aria-hidden="true"><use href="#${c.icon}"/></svg></span>${c.name}</button>`).join('');
-    navEl.querySelectorAll('.dbg-nav-it').forEach((b) => b.addEventListener('click', () => selectCat(b.dataset.cat)));
-    const curPane = [...win.querySelectorAll('.dbg-pane')].find((p) => !p.hidden);
-    if (curPane) navEl.querySelectorAll('.dbg-nav-it').forEach((b) => b.classList.toggle('on', b.dataset.cat === curPane.dataset.pane));
-  };
-  renderDbgNav();
-  /* ベータのオン・オフ。オフにした瞬間にアップグレードを見ていたら「ベータ」へ戻す */
-  const betaSel = document.getElementById('dbgBetaSel'), betaBadge = document.getElementById('dbgBetaBadge');
-  const applyBeta = () => {
-    const on = betaOn();
-    if (betaSel) betaSel.value = on ? '1' : '0';
-    if (betaBadge) betaBadge.hidden = !on;
-    renderDbgNav();
-    const curPane = [...win.querySelectorAll('.dbg-pane')].find((p) => !p.hidden);
-    if (curPane && curPane.dataset.pane !== 'about' && !visibleCats().some((c) => c.id === curPane.dataset.pane)) selectCat('beta');
-    if (dbgQuery) applyDbgSearch();
-  };
-  betaSel.addEventListener('change', () => { try { store.set('beta', betaSel.value); } catch {} applyBeta(); window.dispatchEvent(new Event('wl-glass-change')); });
-  /* リキッドガラス(ベータ): 切り替えは glass.js へイベントで知らせる */
-  const glassSel = document.getElementById('dbgGlassSel'), glassBadge = document.getElementById('dbgGlassBadge');
-  const glassOn = () => { try { return store.get('glass', '0') === '1'; } catch { return false; } };
-  const applyGlassSel = () => { if (glassSel) glassSel.value = glassOn() ? '1' : '0'; if (glassBadge) glassBadge.hidden = !glassOn(); };
-  if (glassSel) glassSel.addEventListener('change', () => { try { store.set('glass', glassSel.value); } catch {} applyGlassSel(); window.dispatchEvent(new Event('wl-glass-change')); });
-  applyGlassSel();
-  /* 有料レジストリは公式サーバーの台帳で共通管理する(すべてのボードがここを参照する) */
-  const PAID_API = 'https://workline.zixiang0623.workers.dev';
-  const paidPlanName = (p) => p === 'cloud' ? 'Workline Cloud' : 'Workline Pro';
-  const refreshPaidState = async () => {
-    try {
-      const r = await fetch(PAID_API + '/api/paid/check?board=' + encodeURIComponent(location.host));
-      const j = await r.json();
-      const row = document.getElementById('dbgPaidStateRow'), st = document.getElementById('dbgPaidState');
-      if (row && st) { row.hidden = !j.plan; if (j.plan) st.textContent = paidPlanName(j.plan) + ' が適用中です（プレゼントで受け取り済み）'; }
-    } catch {}
-    ensureGiftCode();
-  };
-  const ensureGiftCode = async () => {
-    const el = document.getElementById('dbgGiftMyCode');
-    let code = ''; try { code = store.get('giftcode', ''); } catch {}
-    if (!code) {
-      const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-      const rnd = [...crypto.getRandomValues(new Uint8Array(8))].map((n) => abc[n % abc.length]).join('');
-      code = rnd.slice(0, 4) + '-' + rnd.slice(4);
-      try {
-        const r = await fetch(PAID_API + '/api/paid/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ board: location.host, code }) });
-        const j = await r.json();
-        if (j.ok) { try { store.set('giftcode', code); } catch {} }
-        else { if (el) el.textContent = j.error || '登録できませんでした'; return; }
-      } catch { if (el) el.textContent = '公式サーバーに届きませんでした'; return; }
-    }
-    if (el) el.textContent = code + '（贈りたい人に教えてください）';
-  };
-  const giftSend = document.getElementById('dbgGiftSend');
-  if (giftSend) giftSend.addEventListener('click', async () => {
-    const to = document.getElementById('dbgGiftTo').value.trim();
-    const msg = document.getElementById('dbgGiftMsg');
-    if (!to) { msg.textContent = '相手のボード（ホスト名）を入れてください'; return; }
-    const rawCode = document.getElementById('dbgGiftCode').value;
-    const mCode = rawCode.toUpperCase().match(/(?:[A-Z0-9][\s-]*){7}[A-Z0-9]/);
-    const code = mCode ? mCode[0].replace(/[^A-Z0-9]/g, '') : rawCode.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!code) { msg.textContent = '相手の受け取りコードを入れてください（相手に直接聞いてください）'; return; }
-    const plan = document.getElementById('dbgGiftPlan').value;
-    giftSend.disabled = true;
-    try {
-      const r = await fetch(PAID_API + '/api/paid/gift', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ to, plan, from: document.getElementById('dbgGiftFrom').value, message: document.getElementById('dbgGiftText').value, code }) });
-      const j = await r.json();
-      msg.textContent = j.ok ? (to + ' へ ' + paidPlanName(plan) + ' のプレゼントを登録しました。相手がボードを開くと届きます') : '贈れませんでした（' + (j.error || '不明なエラー') + '）';
-    } catch { msg.textContent = '公式サーバーに届きませんでした'; }
-    giftSend.disabled = false;
-  });
-  /* アップグレードはダミー。押しても購入画面には行かず、その旨を出すだけ */
-  const upgradeMsg = document.getElementById('dbgUpgradeMsg');
-  const dummyUpgrade = (btnId, planName) => {
-    const btn = document.getElementById(btnId); if (!btn) return;
-    btn.addEventListener('click', () => {
-      const s = btn.querySelector('span'), old = s.textContent;
-      s.textContent = 'ダミーです（購入されません）';
-      if (upgradeMsg) upgradeMsg.textContent = `${planName} はベータモード用のダミーです。実際の販売はしていません`;
-      setTimeout(() => { s.textContent = old; }, 1800);
-    });
-  };
-  dummyUpgrade('dbgUpgradePro', 'Workline Pro');
-  dummyUpgrade('dbgUpgradeCloud', 'Workline Cloud');
-  /* 初期表示は保存済みのベータ状態に合わせる(applyBeta は検索まわり定義後にしか呼べないため、ここでは値だけ同期) */
-  if (betaSel) betaSel.value = betaOn() ? '1' : '0';
-  if (betaBadge) betaBadge.hidden = !betaOn();
-  document.getElementById('dbgSideHero').addEventListener('click', () => selectCat('about'));
-  document.getElementById('dbgAboutHealth').addEventListener('click', () => selectCat('conn'));
-  document.getElementById('dbgAboutNotes').addEventListener('click', () => selectCat('notes'));
-  let dbgQuery = '';
-  const applyDbgSearch = () => {
-    const q = dbgQuery;
-    navEl.querySelectorAll('.dbg-nav-it').forEach((b) => {
-      const pane = document.querySelector(`.dbg-pane[data-pane="${b.dataset.cat}"]`);
-      const hit = !q || b.textContent.includes(q) || (pane && pane.textContent.includes(q));
-      b.style.display = hit ? '' : 'none';
-    });
-    document.querySelectorAll('.dbg-pane .dbg-row').forEach((r) => {
-      const hit = !!q && r.textContent.includes(q);
-      r.classList.toggle('hit', hit);
-      r.classList.toggle('dim', !!q && !hit);
-    });
-  };
-  document.getElementById('dbgSearch').addEventListener('input', (e) => { dbgQuery = e.target.value.trim(); applyDbgSearch(); });
-  let dbgCatInit = 'info';
-  try { const c = store.get('dbgcat', 'info'); if (DBG_CATS.some((x) => x.id === c)) dbgCatInit = c; } catch {}
-  selectCat(dbgCatInit);
-  document.getElementById('dbgSideBtn').addEventListener('click', () => { const closed = win.classList.toggle('side-closed'); try { store.set('dbgside', closed ? 'closed' : 'open'); } catch {} });
-  addEventListener('orientationchange', () => { if (!win.hidden) setTimeout(clampDbg, 60); });
-  document.getElementById('dbgSound').addEventListener('click', () => { const was = S.sound; S.sound = true; sfx.done(); S.sound = was; });
-  document.getElementById('dbgThemeReset').addEventListener('click', () => setTheme('default'));
-  const copyBtn = document.getElementById('dbgCopy');
-  copyBtn.addEventListener('click', () => {
-    const data = Object.fromEntries(DBG_ROWS.map(([k, f]) => [k, String(f()).replace(/<[^>]*>/g, '')]));
-    const label = copyBtn.querySelector('span'), old = label.textContent;
-    const done = (ok) => { label.textContent = ok ? 'コピーした' : 'コピー失敗'; setTimeout(() => { label.textContent = old; }, 1500); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(JSON.stringify(data, null, 2)).then(() => done(true), () => done(false));
-    else done(false);
-  });
+    if (dbgApi) dbgApi.openDbg();
+  }
   document.getElementById('railVer').addEventListener('click', () => {
     const now = Date.now(); taps = taps.filter((t) => now - t < 2000); taps.push(now);
-    if (taps.length >= 5) { taps = []; openDbg(); }
+    if (taps.length >= 5) { taps = []; openDbgLazy(); }
   });
-  /* ショートカット: Ctrl+; 。ブラウザの標準操作に割り当てがなく、通常のWeb操作とぶつからない */
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && !e.isComposing && e.code === 'Semicolon') { e.preventDefault(); openDbg(); }
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && !e.isComposing && e.code === 'Semicolon') { e.preventDefault(); openDbgLazy(); }
   });
-  const savePos = () => { if (win.classList.contains('zoom') && win.dataset.geo) { store.set('dbgwin', win.dataset.geo); return; } const r = win.getBoundingClientRect(); const h = win.classList.contains('mini') && win.dataset.h ? Number(win.dataset.h) : Math.round(r.height); store.set('dbgwin', JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h })); };
-  const dragWith = (onMove) => {
-    const move = (ev) => onMove(ev), up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); win.classList.remove('dragging', 'resizing'); savePos(); setTimeout(savePos, 450); };
-    addEventListener('pointermove', move); addEventListener('pointerup', up);
-  };
-  document.getElementById('dbgBar').addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button')) return;
-    e.preventDefault();
-    win.classList.add('dragging');
-    const r = win.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-    win.style.left = r.left + 'px'; win.style.top = r.top + 'px'; win.style.right = 'auto'; win.style.bottom = 'auto';
-    dragWith((ev) => {
-      win.style.left = Math.min(Math.max(-r.width + 90, ev.clientX - dx), innerWidth - 60) + 'px';
-      win.style.top = Math.min(Math.max(0, ev.clientY - dy), innerHeight - 36) + 'px';
-    });
-  });
-  document.getElementById('dbgResize').addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    win.classList.add('resizing');
-    const r = win.getBoundingClientRect();
-    dragWith((ev) => {
-      win.style.width = Math.min(Math.max(260, ev.clientX - r.left), innerWidth - r.left - 4) + 'px';
-      win.style.height = Math.min(Math.max(200, ev.clientY - r.top), innerHeight - r.top - 4) + 'px';
-    });
-  });
-  const dbgPost = async (action, extra = {}) => {
-    const r = await fetch('/api/debug', { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify({ action, ...extra }) });
-    const j = await r.json(); if (!j.ok) throw new Error(j.error || 'failed'); return j;
-  };
-  const arm = (btn, label, fn) => {
-    if (btn.dataset.armed) { delete btn.dataset.armed; btn.querySelector('span').textContent = label; fn(); }
-    else { btn.dataset.armed = '1'; btn.querySelector('span').textContent = '本当に実行？'; setTimeout(() => { delete btn.dataset.armed; btn.querySelector('span').textContent = label; }, 3000); }
-  };
-  document.getElementById('dbgUnlock').addEventListener('click', async (e) => {
-    const btn = e.currentTarget; btn.disabled = true;
-    try { const j = await dbgPost('unlock-all'); setThemes(j.themes); setBadges(j.badges); btn.querySelector('span').textContent = '全解放した'; }
-    catch { btn.querySelector('span').textContent = '失敗しました'; }
-    renderDbg();
-    setTimeout(() => { btn.disabled = false; btn.querySelector('span').textContent = 'テーマ・バッジ全解放'; }, 1600);
-  });
-  document.getElementById('dbgReset').addEventListener('click', (e) => arm(e.currentTarget, '解放をリセット', async () => {
-    try { const j = await dbgPost('reset-unlocks'); setThemes(j.themes); setBadges(j.badges); } catch {}
-    renderDbg();
-  }));
-  document.getElementById('dbgReload').addEventListener('click', () => location.reload());
-  document.getElementById('dbgClear').addEventListener('click', (e) => arm(e.currentTarget, 'ローカル設定クリア', () => {
-    for (const k of Object.keys(localStorage)) if (k.startsWith('workline.')) localStorage.removeItem(k);
-    location.reload();
-  }));
-  /* 共有ペイン: 閲覧専用リンクの発行・失効と、禁止ワードの保存 */
-  const shareListEl = document.getElementById('shareList'), shareMsg = document.getElementById('shareMsg'), bannedEl = document.getElementById('bannedWords');
-  const fmtDt = (ms) => new Date(ms).toLocaleString('ja-JP', { hour12: false });
-  const renderShareList = (links) => {
-    shareListEl.innerHTML = links.length ? links.map((l) => {
-      const url = `${location.origin}/?view=${l.token}`;
-      const st = l.expired ? '<span class="share-st off">期限切れ</span>' : '<span class="share-st">有効</span>';
-      const exp = l.expiresAt ? `期限 ${fmtDt(l.expiresAt)}` : '無期限';
-      return `<div class="dbg-row"><div class="share-meta"><b>${esc(l.label || '（ラベルなし）')}</b><span>${exp}・作成 ${fmtDt(l.createdAt)}</span></div>${st}<button class="dbg-linkbtn" type="button" data-share-copy="${esc(url)}">コピー</button><button class="dbg-linkbtn danger" type="button" data-share-revoke="${esc(l.token)}"><span>失効</span></button></div>`;
-    }).join('') : '<div class="dbg-row"><span class="dbg-note">まだリンクはありません</span></div>';
-  };
-  const loadShare = async () => {
-    try {
-      const j = await dbgPost('share-list');
-      renderShareList(j.links || []);
-      const b = await dbgPost('banned-get');
-      bannedEl.value = (b.words || []).join('\n');
-    } catch { shareMsg.textContent = '読み込めませんでした'; }
-  };
-  document.getElementById('shareCreate').addEventListener('click', async () => {
-    const btn = document.getElementById('shareCreate');
-    btn.disabled = true; shareMsg.textContent = '';
-    try {
-      const j = await dbgPost('share-create', { label: document.getElementById('shareLabel').value, ttlHours: Number(document.getElementById('shareTtl').value) });
-      renderShareList(j.links || []);
-      if (navigator.clipboard) navigator.clipboard.writeText(`${location.origin}/?view=${j.link.token}`).catch(() => {});
-      shareMsg.textContent = '作成してコピーしました';
-    } catch { shareMsg.textContent = '作成できませんでした'; }
-    btn.disabled = false;
-  });
-  shareListEl.addEventListener('click', (e) => {
-    const cp = e.target.closest('[data-share-copy]');
-    if (cp) { if (navigator.clipboard) navigator.clipboard.writeText(cp.dataset.shareCopy).catch(() => {}); cp.textContent = 'コピーした'; setTimeout(() => { cp.textContent = 'コピー'; }, 1500); return; }
-    const rv = e.target.closest('[data-share-revoke]');
-    if (rv) arm(rv, '失効', async () => { try { const j = await dbgPost('share-revoke', { token: rv.dataset.shareRevoke }); renderShareList(j.links || []); } catch {} });
-  });
-  document.getElementById('bannedSave').addEventListener('click', async () => {
-    const btn = document.getElementById('bannedSave');
-    btn.disabled = true;
-    try {
-      const words = bannedEl.value.split('\n').map((s) => s.trim()).filter(Boolean);
-      const j = await dbgPost('banned-set', { words });
-      bannedEl.value = (j.words || []).join('\n');
-      btn.textContent = '保存した';
-    } catch { btn.textContent = '保存できませんでした'; }
-    setTimeout(() => { btn.disabled = false; btn.textContent = '保存'; }, 1600);
-  });
-  /* 表示の好み・接続・各種画面への近道 */
-  const soundSel = document.getElementById('dbgSoundSel'), animSel = document.getElementById('dbgAnimSel'), fontSel = document.getElementById('dbgFontSel');
-  soundSel.addEventListener('change', () => { S.sound = soundSel.value === '1'; try { store.set('sound', soundSel.value); } catch {} applySound(); const s2 = document.getElementById('dbgSoundSel2'); if (s2) s2.value = S.sound ? 'on' : 'off'; if (S.sound) sfx.done(); });
-  animSel.addEventListener('change', () => { try { store.set('noanim', animSel.value); } catch {} applyAnimPref(); });
-  fontSel.addEventListener('change', () => { try { store.set('fsize', fontSel.value); } catch {} applyFontPref(); });
-  document.getElementById('dbgOpenTheme').addEventListener('click', () => { closeDbg(); document.getElementById('themeBtn').click(); });
-  document.getElementById('dbgOpenBadges').addEventListener('click', () => { closeDbg(); document.getElementById('railBadges').click(); });
-  document.getElementById('dbgOpenSfx').addEventListener('click', () => { closeDbg(); document.getElementById('sfxTestBtn').click(); });
-  document.getElementById('dbgWall').addEventListener('click', () => { window.open('/wall', '_blank'); });
-  document.getElementById('dbgRefetch').addEventListener('click', (e) => {
-    const b = e.currentTarget, s = b.querySelector('span'), old = s.textContent;
-    if (ws && ws.readyState === 1) ws.send('snapshot'); else fetchSnapshot().then((j) => handle(j, true)).catch(() => {});
-    s.textContent = '取り直した'; setTimeout(() => { s.textContent = old; }, 1500);
-  });
-  document.getElementById('dbgPing').addEventListener('click', () => { const sock = S.view ? viewWs : ws; if (sock && sock.readyState === 1) { S.pingSentAt = Date.now(); try { sock.send('ping'); } catch {} } });
-  document.getElementById('dbgDoHealth').addEventListener('click', async (e) => {
-    const btn = e.currentTarget, out = document.getElementById('dbgDoOut');
-    btn.disabled = true;
-    const t0 = Date.now();
-    try {
-      const j = await dbgPost('do-health');
-      const h = j.health, took = Date.now() - t0;
-      const kb = (n) => n == null ? '不明' : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1024).toFixed(1)} KB`;
-      const day = (t) => t ? new Date(t).toLocaleDateString('ja-JP') : '—';
-      const rows = [
-        ['応答時間', `${took} ミリ秒`],
-        ['タスク', `${h.tasks}件（ルート ${h.roots}件）`],
-        ['実行中のまま', `${h.running}件（うち24時間以上放置 ${h.staleRunning}件）`],
-        ['ステップ', `${h.steps}件`],
-        ['司令・要求', `${h.directives}件（未受領 ${h.dirsPosted}・作業中 ${h.dirsAccepted}）`],
-        ['伝言', `${h.notes}件`],
-        ['確認待ち', `${h.approvalsPending}件`],
-        ['停止命令（未達）', `${h.stopsPending}件`],
-        ['AI', `${h.agents}件`],
-        ['画像', `${h.shots}件（${kb(h.shotBytes)}）`],
-        ['プッシュ購読', `${h.pushSubs}件`],
-        ['閲覧リンク', `${h.shareLinks}件`],
-        ['解放済み', `テーマ ${h.themes}・バッジ ${h.badges}`],
-        ['データベース容量', kb(h.dbBytes)],
-        ['最古のタスク', day(h.oldestTaskAt)],
-        ['最後の更新', day(h.newestTaskAt)],
-      ];
-      out.innerHTML = rows.map(([k, v]) => row(k, v)).join('');
-    } catch { out.innerHTML = row('結果', '取得できませんでした'); }
-    btn.disabled = false;
-  });
-  document.getElementById('dbgReconnect').addEventListener('click', () => {
-    if (S.view) { try { viewWs && viewWs.close(); } catch {} connectView(); }
-    else { try { ws && ws.close(); } catch {} backoff = 1000; connect(); }
-  });
-  document.getElementById('dbgExport').addEventListener('click', () => {
-    const tasks = [...S.tasks.values()].map((t) => ({ ...t, steps: t.steps ? [...t.steps.values()] : [] }));
-    const data = { exportedAt: new Date().toISOString(), version: document.getElementById('railVer').textContent || '', tasks, agents: [...S.agents.values()], shots: S.shots.size };
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    const d = new Date(), pad = (n) => String(n).padStart(2, '0');
-    a.download = `workline-export-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  });
-  const soundSel2 = document.getElementById('dbgSoundSel2'), sfxSel = document.getElementById('dbgSfxSel'), orderSel = document.getElementById('dbgOrderSel');
-  soundSel2.addEventListener('change', () => { S.sound = soundSel2.value === 'on'; try { store.set('sound', S.sound ? '1' : '0'); } catch {} applySound(); soundSel.value = S.sound ? '1' : '0'; if (S.sound) sfx.done(); });
-  sfxSel.addEventListener('change', () => { S.sfxBase = sfxSel.value; try { store.set('sfx', S.sfxBase); } catch {} S.sfx = (THEMES[S.theme] && THEMES[S.theme].sound) || S.sfxBase; applySfxMode(); });
-  orderSel.addEventListener('change', () => { S.newestFirst = orderSel.value === 'new'; try { store.set('order', S.newestFirst ? 'new' : 'old'); } catch {} applyOrder(); });
-  document.getElementById('dbgGoShare').addEventListener('click', () => selectCat('share'));
-  document.getElementById('dbgGoNotes').addEventListener('click', () => selectCat('notes'));
-  document.getElementById('dbgOpenSfx2').addEventListener('click', () => { closeDbg(); document.getElementById('sfxTestBtn').click(); });
-  document.getElementById('dbgOpenNotify').addEventListener('click', () => { if (window.WLNotify) WLNotify.open(); });
-  /* リリースノートの正本は GitHub の「リリースノート.md」。この配列は取得できないときの予備 */
-  const RELEASE_NOTES = [
-    ['2.27.17', '2026-11-28', ['プレゼント欄の説明文を削除']],
-    ['2.27.16', '2026-11-28', ['受け取りコードの表記ゆれを吸収。大文字小文字・ハイフンや空白の有無が違っても一致し、文章に混ざったコードも読み取ります']],
-    ['2.27.15', '2026-11-28', ['プレゼントに受け取りコード制を導入。コードを知らない相手や無関係なボードには贈れません', 'プレゼントのお知らせを「Worklineへようこそ」ダイアログで出すようにした', '自分の受け取りコードはアップグレード画面で確認できます']],
-    ['2.27.14', '2026-11-28', ['プレゼントの絵文字をLucideアイコンに置き換えた', 'デバッグ兼設定のレイアウト崩れを直した。ラベルの幅をそろえて入力欄の開始位置が全行で一致するようにし、見出しとフッターのスタイル未定義を直した', 'プレゼントのダイアログをLiquid Glass（すりガラス）にした', '情報・Workline情報の「画像」が undefined件 と出る問題を直した']],
-    ['2.27.13', '2026-11-28', ['アップグレードで他のボードへプレゼントできるようにした。有料の管理は公式サーバーの台帳（DO）で共通管理し、もらったボードは起動時に特別メッセージと紙吹雪で知らせる。ダミー課金なので実際のお金は動きません']],
-    ['2.27.12', '2026-11-28', ['トグルスイッチを細身のスリムデザインに変えた（オンは青、押している間つまみが少し伸びる）']],
-    ['2.27.11', '2026-11-28', ['デバッグ兼設定をiOS寄りにした。プルダウンの開いた中身も自作メニュー（すりガラス＋チェックマーク）にし、オン/オフの2択はiOS風スイッチに変えた。スライダーも値の分だけ青く塗るiOS風に']],
-    ['2.27.10', '2026-11-28', ['プランカードの枠がズレる問題を直した（バッジのクラス名が別の部品と衝突していた）', 'デバッグ兼設定の中だけ、プルダウン・ボタン・スライダーをオリジナルデザインにした（丸いプルダウンに青い矢印、押すと少し沈むボタン、グラデーションのスライダー）']],
-    ['2.27.9', '2026-11-28', ['ベータの「アップグレード」をプラン比較の形にした。無料版・Pro（買い切り）・Cloud（月額）の3カードと、機能ごとの比較表で比べられる（ダミーのまま）']],
-    ['2.27.8', '2026-11-28', ['サイドバー上部のWorklineを押すと、「このMacについて」風のWorkline情報が開くようにした。ボード名・バージョン・モード・エージェントやタスクの数・ストレージなどがまとめて見える']],
-    ['2.27.7', '2026-11-28', ['デバッグ兼設定に「ベータ」カテゴリを追加した。ベータモードをオンにすると「アップグレード」カテゴリが現れる（中身はダミーで、実際の課金はない）']],
-    ['2.27.6', '2026-11-27', ['デバッグ兼設定の「接続」に、DO（Durable Object）の健康診断を追加した。タスクや司令の件数、画像やデータベースの容量、放置された実行中タスクの数などが見える']],
-    ['2.27.5', '2026-11-27', ['リリースノートを、GitHub の「リリースノート.md」から読み込むようにした（取得できないときは、内蔵の予備を表示する）']],
-    ['2.27.4', '2026-11-27', ['司令・要求の未読が、タブを見ているだけで自動で消えてしまう問題を直した。未読は「すべて既読にする」か項目を開くまで残る']],
-    ['2.27.3', '2026-11-27', ['新機能: タスク検索を追加した（レールの上から、題名・AI名・モデル・番号で絞り込める）', 'デバッグ兼設定に「サウンド」「通知」のカテゴリを追加し、項目も増やした', 'デバッグのサイドバーがスライドして開閉するようになった']],
-    ['2.27.2', '2026-11-27', ['デバッグを「デバッグ兼設定」として育て始めた（情報・接続に項目を追加、データの書き出しを追加）', '検索がカテゴリ名だけでなく、項目の中身まで届くようにした']],
-    ['2.27.1', '2026-11-27', ['閲覧リンクの伏字を ● から * に変えた', 'デバッグ内にリリースノートを追加した']],
-    ['2.27.0', '2026-11-27', ['デバッグウィンドウを設定画面らしく拡充した（接続・ヘルプのカテゴリ、情報26行、表示の設定、操作の近道）']],
-    ['2.26.0', '2026-11-27', ['閲覧専用リンクでAIアイコンの表示と、WebSocketによる即時更新に対応した']],
-    ['2.25.0', '2026-11-27', ['閲覧専用リンク（期限つき）の発行と、禁止ワードの伏字を追加した']],
-    ['2.24.2', '2026-11-26', ['デバッグウィンドウを最大化したあと最小化できない問題を直した']],
-    ['2.24.0', '2026-11-26', ['デバッグウィンドウの最大化・最小化・復元にアニメーションを付けた']],
-    ['2.23.3', '2026-11-26', ['お正月テーマの完了音を、宮城道雄「春の海」の琴の冒頭にした']],
-    ['2.22.0', '2026-11-26', ['さくらテーマの完了音に「さくらさくら」の一節を入れた']],
-  ];
-  const renderNotes = (notes) => { document.getElementById('dbgNotes').innerHTML = notes.map(([v, d, items], i) => `<div class="dbg-card"${i ? ' style="margin-top:10px"' : ''}><div class="dbg-row"><span class="dbg-k">v${v}</span><span class="dbg-v">${d}</span></div>${items.map((t) => `<div class="dbg-row"><span class="dbg-note">${esc(t)}</span></div>`).join('')}</div>`).join(''); };
-  renderNotes(RELEASE_NOTES);
-  let notesLoaded = false;
-  const loadRemoteNotes = () => {
-    if (notesLoaded) return; notesLoaded = true;
-    fetch('https://raw.githubusercontent.com/zixiang0623/Workline/main/' + encodeURIComponent('リリースノート.md'), { cache: 'no-store' })
-      .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .then((md) => {
-        const out = []; let cur = null;
-        for (const line of md.split('\n')) {
-          const h = line.match(/^##\s+v?(\d+\.\d+\.\d+)\s*[—–-]\s*(\d{4}-\d{2}-\d{2})/);
-          if (h) { cur = [h[1], h[2], []]; out.push(cur); continue; }
-          const b = line.match(/^[-・*]\s+(.+)/);
-          if (b && cur) cur[2].push(b[1].trim());
-        }
-        const valid = out.filter((n) => n[2].length);
-        if (valid.length) renderNotes(valid);
-      })
-      .catch(() => { /* 届かないときは内蔵の予備のまま */ });
-  };
 }
 /* ---- テーマ切り替えダイアログ(サムネイル付き) ---- */
 const THUMB = {
@@ -3787,14 +2862,18 @@ function mountTrace(wrap, name, onState) {
 }
 
 /* ---- how many tasks are running right now (all AIs) ---- */
+let lastRuns = -1;
 function updateRuns() {
   const n = [...S.tasks.values()].filter(isActive).length;   // quiet sub-agents are not counted as "running"
-
+  if (n === lastRuns) return;
+  lastRuns = n;
   $('#runs').hidden = n === 0;
   $('#runs').innerHTML = n ? `${icon('loader-circle', 'spin')}<span><span class="num">${n}</span>件実行中</span>` : '';
 }
 
 /* ================= live clocks ================= */
+let sessTick = 0;
+const prevStale = new Map();
 setInterval(() => {
   if (document.hidden) return;
   const n = nowMs();
@@ -3803,14 +2882,25 @@ setInterval(() => {
     if (k === 'elapsed') n0.textContent = clock((Number(n0.dataset.t1) || n) - t0);
     else if (k === 'since') n0.textContent = clock(n - t0);
     else if (k === 'ago') n0.textContent = clock(n - t0) + '前';
+    else if (k === 'remain') n0.textContent = '残り ' + clock(Math.max(0, Number(n0.dataset.t1) - n));
   });
+  let staleChanged = false;
+  for (const t of S.tasks.values()) {
+    if (t.status !== 'running') { if (prevStale.has(t.id)) { prevStale.delete(t.id); staleChanged = true; } continue; }
+    const st = isStale(t);
+    if (prevStale.get(t.id) !== st) { prevStale.set(t.id, st); staleChanged = true; }
+  }
   for (const b of el.list.querySelectorAll('.trow[data-id]')) {
     const t = S.tasks.get(Number(b.dataset.id)); if (!t) continue;
     const stale = t.status === 'running' && n - t.updatedAt > 90000;
     if (stale !== b.hasAttribute('data-stale')) { stale ? b.setAttribute('data-stale', '') : b.removeAttribute('data-stale'); b.title = stale ? '90秒以上、更新がありません' : ''; }
   }
-  railDirty(); updateRuns();
-  if (!el.session.hidden) renderSession();
+  if (staleChanged) { railDirty(); updateRuns(); }
+  if (!el.session.hidden) {
+    const sel = S.tasks.get(S.sel);
+    const hasRun = sel && treeOf(sel.rootId).some((x) => x.status === 'running' && !isStale(x));
+    if (staleChanged || (hasRun && ++sessTick >= 3)) { sessTick = 0; renderSession(); }
+  }
   const idle = $('#idle');
   if (idle) {
     const age = n - Number(idle.dataset.t0);
@@ -3845,13 +2935,26 @@ function commsHandle(m) {
       else if (m.t === 'message' && m.message.control && !S.msgs.has(m.message.messageId)) sfx.stop();
     } catch {}
   }
-  if (m.t === 'shot') { S.shots.set(m.shot.shotId, m.shot); const box = m.shot.stepId != null && document.querySelector(`.step[data-id="${m.shot.stepId}"] [data-shots]`); if (box) box.innerHTML = shotsHtml(m.shot.stepId); noteSig = dirSig = reqSig = ''; commsRender(); return true; }
-  if (m.t === 'purged') { S.shots.clear(); S.dirs.clear(); S.msgs.clear(); S.notes.clear(); noteSeen = 0; store.set('note-seen', '0'); return false; }
+  if (m.t === 'shot') { indexShot(m.shot); const box = m.shot.stepId != null && document.querySelector(`.step[data-id="${m.shot.stepId}"] [data-shots]`); if (box) box.innerHTML = shotsHtml(m.shot.stepId); noteSig = dirSig = reqSig = ''; commsRender(); return true; }
+  if (m.t === 'purged') { clearShots(); S.dirs.clear(); S.msgs.clear(); S.notes.clear(); noteSeen = 0; store.set('note-seen', '0'); return false; }
   if (m.t === 'directive') S.dirs.set(m.directive.directiveId, m.directive);
   else if (m.t === 'note') S.notes.set(m.note.noteId, m.note);
   else if (m.t === 'message') { if (m.message.control) S.msgs.set(m.message.messageId, m.message); }
   else if (m.t === 'approval') { S.approvals.set(m.approval.requestId, m.approval); apprRender(); return true; }
-  else if (m.t === 'message-acked') { for (const id of m.ids || []) { const x = S.msgs.get(id); if (x) x.status = 'acked'; } if (S.notes.size) noteRefreshDeliveries(m.ids || []); }
+  else if (m.t === 'message-acked') {
+    for (const id of m.ids || []) { const x = S.msgs.get(id); if (x) x.status = 'acked'; }
+    if (Array.isArray(m.noteDeltas) && m.noteDeltas.length) {
+      let touched = false;
+      for (const d of m.noteDeltas) {
+        const n = S.notes.get(d.noteId);
+        if (!n || !Array.isArray(n.deliveries)) continue;
+        const hit = n.deliveries.find((x) => x.to === d.to);
+        if (hit) { if (hit.status !== d.status) { hit.status = d.status; touched = true; } }
+        else { n.deliveries.push({ to: d.to, status: d.status }); touched = true; }
+      }
+      if (touched) noteSig = '';
+    }
+  }
   else if (m.t === 'stop-cleared') { for (const x of S.msgs.values()) if (x.control && x.taskId === m.taskId) x.status = 'acked'; }
   else return false;
   commsRender(); if ($('#inbox').open) inboxRender();
@@ -3862,11 +2965,10 @@ function commsSnap(m) {
   for (const d of m.directives || []) S.dirs.set(d.directiveId, d);
   for (const x of m.messages || []) S.msgs.set(x.messageId, x);
   for (const n of m.notes || []) S.notes.set(n.noteId, n);
-  for (const x of m.shots || []) S.shots.set(x.shotId, x);
+  for (const x of m.shots || []) indexShot(x);
   S.approvals = new Map((m.approvals || []).map((a) => [a.requestId, a])); queueMicrotask(apprRender);
 }
-// 既読になった(確認された)メッセージは、次の取得までは画面上の配達状態に反映しない(伝言の配達状態はスナップショットで更新)
-function noteRefreshDeliveries() { if (!noteRefreshDeliveries.t) noteRefreshDeliveries.t = setTimeout(async () => { noteRefreshDeliveries.t = 0; try { const j = await fetchSnapshot(); for (const n of j.notes || []) S.notes.set(n.noteId, n); commsRender(); } catch {} }, 800); }
+// 伝言の既読状態は message-acked の差分(noteDeltas)で即時反映する
 
 /* ---- 司令・要求の共通: 関係するもの、カード ---- */
 const isDesc = (x, rootId) => { let c = x; for (let i = 0; c && i < 8; i++) { if (c.parentId === rootId) return true; c = S.tasks.get(c.parentId); } return false; };
@@ -4325,7 +3427,7 @@ function apprRender() {
   if (S.sel && S.tasks.get(S.sel)) refreshSelected(true); else document.title = list.length ? `(${list.length}) 承認待ち - Workline` : 'Workline';
   for (const x of S.tasks.values()) if (x.status === 'running') renderRow(x);
 }
-setInterval(() => { for (const el of qsa('#appr [data-kind="remain"]')) { const l = Number(el.dataset.t1) - nowMs(); el.textContent = '残り ' + clock(Math.max(0, l)); } }, 1000);
+// 承認待ち残り時間はメインの live clocks タイマーで data-kind="remain" として更新する
 $('#appr').addEventListener('click', async (e) => {
   const g = e.target.closest('[data-appr-go]'), b = e.target.closest('[data-appr]');
   if (g) { const id = Number(g.dataset.apprGo); if (id !== latest()) setFollow(false); select(id, { keepFollow: true }); return; }
@@ -4367,14 +3469,14 @@ function infoTask(id) {
     ['最終更新', fdt(t.updatedAt), 'num'],
     ['終了', end ? fdt(end) : '実行中', 'num'],
     ['所要時間', clock((end || nowMs()) - t.startedAt), 'num'],
-    ['ステップ', `${t.order.length}件${Object.keys(kinds).length ? '(' + Object.entries(kinds).map(([k, n]) => `${(KIND[k] || KIND.note)[0]} ${n}`).join('・') + ')' : ''}`],
+    ['ステップ', `${stepCountOf(t)}件${Object.keys(kinds).length ? '(' + Object.entries(kinds).map(([k, n]) => `${(KIND[k] || KIND.note)[0]} ${n}`).join('・') + ')' : ''}`],
     ['進捗', t.progress ? `${t.progress}%` : ''],
   ]) + block('概要', t.summary ? `<p class="info-text">${linkify(t.summary)}</p>` : '')
     + block('予定', t.plan && t.plan.length ? `<ol class="info-plan">${t.plan.map((p) => `<li>${icon(PLAN_ST[p.status] || PLAN_ST.planned)}<span>${esc(p.title)}</span></li>`).join('')}</ol>` : '')
     + block('いまやっていること', t.now ? `<p class="info-text">${linkify(t.now)}</p>` : '') + block('次にやること', t.next ? `<p class="info-text">${linkify(t.next)}</p>` : '')
     + block('結果', t.result ? `<p class="info-text">${linkify(t.result)}</p>` : '');
   const { steps, order, ...plain } = t;
-  infoOpen(`タスク #${t.id} ${t.title}`, body, { ...plain, stepCount: order.length }, t.id !== S.sel ? `<button class="btn small primary" type="button" data-info-go="${t.id}">${icon('chevron-right')}<span>このタスクを開く</span></button>` : '');
+  infoOpen(`タスク #${t.id} ${t.title}`, body, { ...plain, stepCount: stepCountOf(t) }, t.id !== S.sel ? `<button class="btn small primary" type="button" data-info-go="${t.id}">${icon('chevron-right')}<span>このタスクを開く</span></button>` : '');
 }
 function infoStep(id, ownerId) {
   const t = S.tasks.get(ownerId) || S.tasks.get(S.sel), s = t && t.steps.get(id); if (!s) return;
@@ -4491,8 +3593,9 @@ $('#lightbox').addEventListener('close', () => { $('#lbImg').removeAttribute('sr
   const parts = (v) => String(v || '').split('-')[0].split('.').map((n) => parseInt(n, 10) || 0);
   const cmp = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
   const get = (u) => fetch(u, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
-  get('/api/health').then((mine) => { if (mine.version) document.getElementById('railVer').textContent = 'v' + mine.version; }).catch(() => {});
-  Promise.all([get('/api/health'), get(ORIGIN)]).then(([mine, origin]) => {
+  const mineP = get('/api/health');
+  mineP.then((mine) => { if (mine.version) document.getElementById('railVer').textContent = 'v' + mine.version; }).catch(() => {});
+  Promise.all([mineP, get(ORIGIN)]).then(([mine, origin]) => {
     if (!mine.version || !origin.version || cmp(origin.version, mine.version) <= 0) return;
     document.getElementById('updNew').textContent = 'v' + origin.version;
     document.getElementById('updCur').textContent = 'v' + mine.version;
@@ -4501,90 +3604,14 @@ $('#lightbox').addEventListener('close', () => { $('#lbImg').removeAttribute('sr
 })();
 </script>
 <script>addEventListener('load', () => { if (window.WLNotify) WLNotify.mount({ before: '#soundBtn', cls: 'icon-btn' }); });</script>
-<script>
-/* デバッグ兼設定の中だけ: プルダウンをiOS風の自作メニューに、オン/オフの2択はiOS風スイッチに置き換える。
-   元のselectは隠すだけで残し、値の読み書きとchangeイベントは今までのコードのまま使う */
-window.addEventListener('DOMContentLoaded', () => {
-  const win = document.getElementById('dbgWin');
-  if (!win) return;
-  const CHEV = '<svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="#0071e3" stroke-width="1.8" stroke-linecap="round"/></svg>';
-  let menu = null, menuFor = null;
-  const closeMenu = () => { if (menu) { menu.remove(); menu = null; menuFor = null; } };
-  const setSel = (sel, v) => { if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); } if (sel._iosSync) sel._iosSync(); };
-  function openMenu(sel, anchor) {
-    if (menuFor === sel) { closeMenu(); return; }
-    closeMenu();
-    menuFor = sel;
-    menu = document.createElement('div');
-    menu.className = 'ios-menu'; menu.setAttribute('role', 'menu');
-    [...sel.options].forEach((o) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'ios-menu-it' + (o.value === sel.value ? ' on' : ''); b.dataset.v = o.value;
-      const ck = document.createElement('span'); ck.className = 'ios-check'; ck.textContent = o.value === sel.value ? '✓' : '';
-      const tx = document.createElement('span'); tx.textContent = o.textContent;
-      b.append(ck, tx);
-      b.addEventListener('click', () => { setSel(sel, b.dataset.v); closeMenu(); anchor.focus(); });
-      menu.appendChild(b);
-    });
-    document.body.appendChild(menu);
-    const r = anchor.getBoundingClientRect();
-    menu.style.minWidth = Math.max(r.width, 170) + 'px';
-    const mw = menu.offsetWidth, mh = menu.offsetHeight;
-    let y = r.bottom + 6, up = false;
-    if (y + mh > innerHeight - 8) { y = r.top - mh - 6; up = true; }
-    menu.style.left = Math.min(Math.max(8, r.left), Math.max(8, innerWidth - mw - 8)) + 'px';
-    menu.style.top = Math.max(8, y) + 'px';
-    menu.style.transformOrigin = up ? 'bottom center' : 'top center';
-    requestAnimationFrame(() => menu.classList.add('show'));
-    const cur = menu.querySelector('.ios-menu-it.on'); if (cur) cur.focus();
-  }
-  document.addEventListener('pointerdown', (e) => { if (menu && !menu.contains(e.target) && !(menuFor && menuFor._iosBtn && menuFor._iosBtn.contains(e.target))) closeMenu(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
-  win.addEventListener('scroll', closeMenu, true);
-  const syncs = [];
-  win.querySelectorAll('select').forEach((sel) => {
-    const opts = [...sel.options];
-    const onOpt = opts.find((o) => o.textContent.trim() === 'オン' || o.value === 'on');
-    const offOpt = opts.find((o) => o.textContent.trim() === 'オフ' || o.value === 'off');
-    sel.classList.add('ios-hidden');
-    if (opts.length === 2 && onOpt && offOpt && onOpt !== offOpt) {
-      const sw = document.createElement('button');
-      sw.type = 'button'; sw.className = 'ios-switch'; sw.setAttribute('role', 'switch');
-      if (sel.getAttribute('aria-label')) sw.setAttribute('aria-label', sel.getAttribute('aria-label'));
-      const knob = document.createElement('span'); knob.className = 'ios-knob'; sw.appendChild(knob);
-      sel.after(sw); sel._iosBtn = sw;
-      const sync = () => { const on = sel.value === onOpt.value; sw.classList.toggle('on', on); sw.setAttribute('aria-checked', String(on)); };
-      sel._iosSync = sync;
-      sw.addEventListener('click', () => setSel(sel, sel.value === onOpt.value ? offOpt.value : onOpt.value));
-      syncs.push(sync); sync();
-    } else {
-      const btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'ios-sel'; btn.setAttribute('aria-haspopup', 'menu');
-      if (sel.getAttribute('aria-label')) btn.setAttribute('aria-label', sel.getAttribute('aria-label'));
-      const t = document.createElement('span'); t.className = 'ios-sel-t';
-      btn.appendChild(t); btn.insertAdjacentHTML('beforeend', CHEV);
-      sel.after(btn); sel._iosBtn = btn;
-      const sync = () => { const o = sel.options[sel.selectedIndex]; t.textContent = o ? o.textContent : ''; };
-      sel._iosSync = sync;
-      btn.addEventListener('click', () => openMenu(sel, btn));
-      syncs.push(sync); sync();
-    }
-  });
-  /* スライダーの塗り(値の割合)を同期する */
-  const ranges = [...win.querySelectorAll('input[type="range"]')];
-  const syncRanges = () => ranges.forEach((r) => { const min = Number(r.min || 0), max = Number(r.max || 100), v = Number(r.value || 0); r.style.setProperty('--fill', (max > min ? ((v - min) / (max - min)) * 100 : 0) + '%'); });
-  ranges.forEach((r) => r.addEventListener('input', syncRanges));
-  syncRanges();
-  /* 他のコードがselectの値を直接変えたとき(設定を開いたときの復元など)に、見た目を追いつかせる */
-  setInterval(() => { syncs.forEach((f) => f()); syncRanges(); }, 500);
-});
-</script>
+<!-- デバッグ用 iOS コントロール化は /debug.js 内へ移動 -->
 <script>
 /* プレゼントが届いていたら、起動時に「ようこそ」ダイアログを再利用して知らせる(受け取りは1回だけ)。
    閉じるボタンやEscで閉じた場合は受け取ったことにならず、次に開いたときにもう一度出る */
 window.addEventListener('DOMContentLoaded', async () => {
   if (new URLSearchParams(location.search).has('view')) return; // 閲覧専用リンクでは出さない
   const API = 'https://workline.zixiang0623.workers.dev';
+  if (location.host !== 'workline.zixiang0623.workers.dev') return; // フォーク環境では起動時の本家外部フェッチを抑止(設定画面から確認可)
   let j;
   try {
     const r = await fetch(API + '/api/paid/check?board=' + encodeURIComponent(location.host));

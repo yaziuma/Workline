@@ -306,10 +306,13 @@ const fmtDur = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.
 const agentName = (id) => (S.agents.get(id) || {}).name || id || 'AI';
 
 function upsertTask(raw) {
-  const { steps, ...rest } = raw;
-  const t = S.tasks.get(raw.id) || { steps: new Map() };
+  const { steps, stepCount, ...rest } = raw;
+  const t = S.tasks.get(raw.id) || { steps: new Map(), stepCount: 0 };
   Object.assign(t, rest);
-  for (const s of steps || []) t.steps.set(s.id, s);
+  let added = 0;
+  for (const s of steps || []) { if (!t.steps.has(s.id)) added++; t.steps.set(s.id, s); }
+  if (typeof stepCount === 'number') t.stepCount = Math.max(stepCount, t.steps.size);
+  else t.stepCount = Math.max((t.stepCount || 0) + added, t.steps.size);
   S.tasks.set(t.id, t); return t;
 }
 function handle(m) {
@@ -331,36 +334,73 @@ function handle(m) {
 }
 
 /* ---------- connection ---------- */
-let ws, retry = 0, pingT = 0, pollT = 0, lastPong = 0;
+let ws, retry = 0, pingT = 0, pollT = 0, pollStep = 0, lastPong = 0, bootFallT = 0, bootFallBusy = false, retryT = 0;
+const POLL_DELAYS = [5000, 15000, 30000];
+function stopPoll() { if (pollT) { clearTimeout(pollT); pollT = 0; } pollStep = 0; }
+function startPoll() {
+  if (pollT) return;
+  const run = async () => {
+    pollT = 0;
+    if (!document.hidden) { try { handle(await fetchSnapshot()); } catch {} }
+    if (!ws || ws.readyState !== 1) pollT = setTimeout(run, POLL_DELAYS[Math.min(pollStep++, POLL_DELAYS.length - 1)]);
+  };
+  pollT = setTimeout(run, POLL_DELAYS[Math.min(pollStep++, POLL_DELAYS.length - 1)]);
+}
 const CONN = { live: ['wifi', 'ライブ'], connecting: ['loader', '接続中'], retry: ['wifi-off', '再接続中'], error: ['wifi-off', '接続できません'], denied: ['lock', 'トークンが必要'] };
 function setConn(s) { S.conn = s; const c = $('#conn'); c.dataset.state = s; const [i, t] = CONN[s] || CONN.connecting; c.innerHTML = `<svg class="ic${s === 'connecting' ? ' spin' : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg><span>${t}</span>`; }
 async function fetchSnapshot() {
-  const r = await fetch('/api/snapshot', { cache: 'no-store', headers: S.token ? { authorization: 'Bearer ' + S.token } : {} });
+  const r = await fetch('/api/snapshot?mode=wall', { cache: 'no-store', headers: S.token ? { authorization: 'Bearer ' + S.token } : {} });
   if (r.status === 401 || r.status === 403) { const e = new Error('denied'); e.denied = true; throw e; }
   if (!r.ok) throw new Error('http ' + r.status);
   return r.json();
 }
-async function boot() {
-  setConn('connecting');
-  try { handle(await fetchSnapshot()); S.booted = true; connect(); }
-  catch (e) {
+async function bootFallback() {
+  if (S.booted || bootFallBusy) return;
+  bootFallBusy = true; clearTimeout(bootFallT); bootFallT = 0;
+  try {
+    handle(await fetchSnapshot());
+    S.booted = true;
+    if (!ws || ws.readyState > 1) connect(true);
+  } catch (e) {
+    try { ws && ws.close(); } catch {}
+    clearTimeout(retryT); retryT = 0; stopPoll();
     if (e.denied) { setConn('denied'); showLocked(); return; }
     setConn(S.booted ? 'retry' : 'error'); if (!S.booted) showMsg('接続できませんでした', '通信が戻ると、自動でつなぎ直します。');
-    setTimeout(boot, Math.min(2000 * 2 ** retry++, 15000));
-  }
+    retryT = setTimeout(boot, Math.min(2000 * 2 ** retry++, 15000));
+  } finally { bootFallBusy = false; }
 }
-function connect() {
+async function boot() {
+  setConn('connecting');
+  clearTimeout(retryT); retryT = 0; clearTimeout(bootFallT);
+  bootFallT = setTimeout(bootFallback, 3000);
+  connect();
+}
+function connect(noSnap = false) {
+  clearTimeout(retryT); retryT = 0;
   try { ws && ws.close(); } catch {}
-  const q = S.token ? `?token=${encodeURIComponent(S.token)}` : '';
+  const params = ['mode=wall'];
+  if (S.token) params.push(`token=${encodeURIComponent(S.token)}`);
+  if (noSnap) params.push('noSnap=1');
+  const q = params.length ? `?${params.join('&')}` : '';
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws${q}`);
   const mine = ws;
-  ws.onopen = () => { retry = 0; lastPong = Date.now(); setConn('live'); clearInterval(pollT); clearInterval(pingT); pingT = setInterval(() => { if (Date.now() - lastPong > 60000) { try { mine.close(); } catch {} return; } try { mine.send('ping'); } catch {} }, 25000); };
-  ws.onmessage = (e) => { if (e.data === 'pong') { lastPong = Date.now(); return; } try { const j = JSON.parse(e.data); handle(j); window.WLNotify && WLNotify.onMessage(j); } catch (err) { console.error(err); } };
+  ws.onopen = () => { retry = 0; lastPong = Date.now(); setConn('live'); stopPoll(); clearInterval(pingT); pingT = setInterval(() => { if (Date.now() - lastPong > 60000) { try { mine.close(); } catch {} return; } try { mine.send('ping'); } catch {} }, 25000); };
+  ws.onmessage = (e) => {
+    if (e.data === 'pong') { lastPong = Date.now(); return; }
+    try {
+      const j = JSON.parse(e.data);
+      if (j.t === 'snapshot') { clearTimeout(bootFallT); bootFallT = 0; S.booted = true; }
+      handle(j);
+      window.WLNotify && WLNotify.onMessage(j);
+    } catch (err) { console.error(err); }
+  };
   ws.onclose = () => {
     if (mine !== ws) return;
-    clearInterval(pingT); setConn('retry');
-    clearInterval(pollT); pollT = setInterval(async () => { try { handle(await fetchSnapshot()); } catch {} }, 5000); // つながるまでは、5秒ごとに取りに行く
-    setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000));
+    clearInterval(pingT);
+    if (!S.booted) { bootFallback(); return; }
+    setConn('retry');
+    startPoll(); // バックオフ付き(5s→15s→30s)＋タブ非表示時停止
+    retryT = setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000));
   };
 }
 
@@ -437,7 +477,7 @@ function paintLane(l, { agent: id, t }) {
   const pc = Math.round(Math.min(100, Math.max(0, running ? t.progress || 0 : t.status === 'done' ? 100 : t.progress || 0)));
   const bar = $('.prog i', el), pb = $('.prog', el); pb.setAttribute('aria-valuenow', pc);
   if (l.pc !== pc) { l.pc = pc; if (motion()) gsap.to(bar, { width: pc + '%', duration: 0.8, ease: 'expo.out' }); else bar.style.width = pc + '%'; }
-  $('.m-steps', el).textContent = `${steps.length} ステップ · ${pc}%`;
+  $('.m-steps', el).textContent = `${t.stepCount ?? steps.length} ステップ · ${pc}%`;
   l.since = t.startedAt; l.until = running ? 0 : t.finishedAt || t.updatedAt; tickTime(l);
 }
 function tickTime(l) { $('.m-time', l.el).textContent = fmtDur((l.until || nowMs()) - l.since); }
