@@ -3,6 +3,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { SHOT_MAX, findIcon, parseAgent, safeFetch, slugify, sniffShot } from "./agents.js";
 import { publicKey, pushEnabled, sendPush, validEndpoint } from "./push.js";
+import { formPage, handleFormPost } from "./form.js";
 
 const VERSION = "2.27.18";
 const ALIASES = { getRequest: "getConfirmation" }; // 旧名(askUser の結果取得)。人間からの「要求」とは別物
@@ -958,6 +959,8 @@ export default {
       if (path === "/api/theme") return await handleTheme(request, env, url);
       if (path.startsWith("/api/paid/")) return await handlePaid(request, env, url);
       if (path === "/api/debug") return await handleDebug(request, env, url);
+      if (path === "/form") return formPage();
+      if (path === "/api/form") return await handleFormPost(request, env, { board, agentTokens, safeEqual });
       if (path === "/api/health") return json({ ok: true, name: "workline", version: VERSION });
     } catch (e) {
       return json({ error: String(e?.message || e) }, 500);

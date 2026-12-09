@@ -1,0 +1,157 @@
+// ブラウザしか使えないAI向けのフォーム窓口。
+// 金庫(ログイン情報の自動入力)しか秘密を扱えないエージェントが、
+// トークンを入力欄へ自動入力して startTask / addStep / finishTask を送るための画面と受け口。
+// 認証と本人確認は MCP と同じ規則: AGENT_TOKENS の値が一致すれば verified、その名前がそのまま agent id になる。
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const page = (inner, status = 200) => new Response(
+  `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workline フォーム</title>
+<style>
+body { font-family: sans-serif; margin: 16px; line-height: 1.5; }
+label { display: block; margin: 12px 0 4px; font-weight: bold; }
+input, select, textarea { width: 100%; max-width: 560px; padding: 8px; font-size: 16px; box-sizing: border-box; }
+button { margin-top: 16px; padding: 10px 20px; font-size: 16px; }
+pre { white-space: pre-wrap; word-break: break-all; background: #f4f4f4; padding: 12px; }
+.note { color: #555; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Workline フォーム</h1>
+${inner}
+</body>
+</html>`,
+  { status, headers: { "content-type": "text/html; charset=utf-8" } },
+);
+
+export function formPage() {
+  return page(`
+<p class="note">ブラウザ専用エージェントのための送信窓口です。トークンは金庫から自動入力してください。送信すると結果が次の画面に表示されます。</p>
+<form method="post" action="/api/form">
+  <label for="f-username">ユーザー名（金庫の自動入力用）</label>
+  <input id="f-username" name="username" type="text" autocomplete="username">
+  <label for="f-token">トークン</label>
+  <input id="f-token" name="token" type="password" autocomplete="current-password" required>
+  <label for="f-name">エージェント名（例: Pickle）</label>
+  <input id="f-name" name="agent_name" type="text">
+  <label for="f-domain">ドメイン（任意、例: pickle.com）</label>
+  <input id="f-domain" name="agent_domain" type="text">
+  <label for="f-action">操作</label>
+  <select id="f-action" name="action">
+    <option value="checkInbox">checkInbox（受信確認）</option>
+    <option value="startTask">startTask（作業を開始）</option>
+    <option value="addStep">addStep（ステップを記録）</option>
+    <option value="finishTask">finishTask（作業を閉じる）</option>
+    <option value="listTasks">listTasks（タスク一覧）</option>
+  </select>
+  <label for="f-taskid">taskId（addStep / finishTask で必須）</label>
+  <input id="f-taskid" name="taskId" type="number" inputmode="numeric">
+  <label for="f-title">タイトル（startTask / addStep で使用）</label>
+  <input id="f-title" name="title" type="text">
+  <label for="f-detail">詳細（addStep の detail / startTask の summary）</label>
+  <textarea id="f-detail" name="detail" rows="4"></textarea>
+  <label for="f-kind">ステップの種類（addStep）</label>
+  <select id="f-kind" name="kind">
+    <option value="progress">progress</option>
+    <option value="done">done</option>
+    <option value="finding">finding</option>
+    <option value="plan">plan</option>
+    <option value="error">error</option>
+  </select>
+  <label for="f-planindex">planIndex（任意）</label>
+  <input id="f-planindex" name="planIndex" type="number" inputmode="numeric">
+  <label for="f-plan">計画（startTask、1行に1項目）</label>
+  <textarea id="f-plan" name="plan" rows="4"></textarea>
+  <label for="f-status">終了ステータス（finishTask）</label>
+  <select id="f-status" name="status">
+    <option value="done">done</option>
+    <option value="failed">failed</option>
+    <option value="cancelled">cancelled</option>
+  </select>
+  <label for="f-summary">終了サマリ（finishTask）</label>
+  <textarea id="f-summary" name="summary" rows="3"></textarea>
+  <br>
+  <button type="submit">送信</button>
+</form>`);
+}
+
+const ACTIONS = ["checkInbox", "startTask", "addStep", "finishTask", "listTasks"];
+
+export async function handleFormPost(request, env, deps) {
+  if (request.method !== "POST") return page(`<p>このURLはフォーム送信専用です。</p>`, 405);
+  let f;
+  try {
+    f = await request.formData();
+  } catch {
+    return page(`<p>フォームの読み取りに失敗しました。</p>`, 400);
+  }
+  const get = (k) => String(f.get(k) ?? "").trim();
+
+  // MCP の identify と同じ規則で本人を決める
+  const token = get("token");
+  let caller = null;
+  if (token) {
+    for (const [id, tok] of deps.agentTokens(env)) {
+      if (deps.safeEqual(token, tok)) { caller = { id, verified: true }; break; }
+    }
+    if (!caller && env.MCP_TOKEN && deps.safeEqual(token, env.MCP_TOKEN)) caller = { id: null, verified: false };
+  }
+  if (!caller) return page(`<p>トークンが一致しませんでした。金庫の値を確認してください。</p>`, 401);
+
+  const action = get("action");
+  if (!ACTIONS.includes(action)) return page(`<p>操作が不正です。</p>`, 400);
+
+  const agent = {};
+  if (get("agent_name")) agent.name = get("agent_name");
+  if (get("agent_domain")) agent.domain = get("agent_domain");
+
+  const args = {};
+  if (Object.keys(agent).length) args.agent = agent;
+  const taskId = parseInt(get("taskId"), 10);
+  if (Number.isFinite(taskId)) args.taskId = taskId;
+  if (action === "startTask") {
+    args.title = get("title");
+    if (get("detail")) args.summary = get("detail");
+    const plan = get("plan").split("\n").map((s) => s.trim()).filter(Boolean);
+    if (plan.length) args.plan = plan;
+    if (!args.title) return page(`<p>startTask にはタイトルが必要です。</p>`, 400);
+  }
+  if (action === "addStep") {
+    if (!Number.isFinite(taskId)) return page(`<p>addStep には taskId が必要です。</p>`, 400);
+    args.title = get("title");
+    if (get("detail")) args.detail = get("detail");
+    if (get("kind")) args.kind = get("kind");
+    const pi = parseInt(get("planIndex"), 10);
+    if (Number.isFinite(pi)) args.planIndex = pi;
+    if (!args.title) return page(`<p>addStep にはタイトルが必要です。</p>`, 400);
+  }
+  if (action === "finishTask") {
+    if (!Number.isFinite(taskId)) return page(`<p>finishTask には taskId が必要です。</p>`, 400);
+    args.status = get("status") || "done";
+    if (get("summary")) args.summary = get("summary");
+  }
+  if (action === "listTasks") {
+    args.status = "all";
+    args.limit = 20;
+  }
+
+  try {
+    const res = await deps.board(env).callTool(action, args, caller);
+    const tid = res && (res.taskId ?? res.task?.taskId);
+    return page(`
+<p>送信できました（操作: ${esc(action)}${tid ? `、taskId: <strong>${esc(tid)}</strong>` : ""}）。</p>
+<p>結果:</p>
+<pre id="result">${esc(JSON.stringify(res, null, 2))}</pre>
+<p><a href="/form">フォームに戻る</a></p>`);
+  } catch (e) {
+    return page(`
+<p>サーバーがエラーを返しました:</p>
+<pre id="result">${esc(String(e?.message || e))}</pre>
+<p><a href="/form">フォームに戻る</a></p>`, 502);
+  }
+}
