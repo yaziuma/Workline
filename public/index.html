@@ -1121,6 +1121,7 @@ dialog.lb::backdrop { background: var(--color-scrim); }
 <header class="bar">
   <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="タスク一覧を開く" aria-controls="rail" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <div class="brand"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg><span>Workline</span></div>
+  <button class="btn small" id="openBoardTop" type="button" style="margin-left:var(--space-sm)"><svg class="ic" aria-hidden="true"><use href="#i-message-square-text"/></svg><span>ボード</span><b class="cnt" id="boardCnt" hidden></b></button>
   <div class="bar-spacer"></div>
   <div class="runs" id="runs" hidden></div>
   <div class="conn" id="conn" role="status" data-state="connecting"></div>
@@ -1149,7 +1150,6 @@ dialog.lb::backdrop { background: var(--color-scrim); }
       <p class="rail-note" id="railNote" hidden><svg class="ic" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span>書き込みトークンが未設定です。URLを知っている人は誰でも送信できます。</span></p>
       <div class="rail-update" id="updNote" role="status" aria-live="polite" hidden><svg class="ic" aria-hidden="true"><use href="#i-circle-arrow-up"/></svg><div><b>新しいバージョン <span id="updNew"></span> があります</b>いまは <span id="updCur"></span> です。インストーラーをもう一度実行すると、データとパスワードはそのままで更新できます。<br><a id="updLink" href="https://github.com/zixiang0623/Workline" target="_blank" rel="noopener">更新内容を見る</a></div></div>
       <button class="btn small" id="openInbox" type="button"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg><span>司令・要求 inbox</span><b class="cnt" id="inboxCnt" hidden></b></button>
-      <button class="btn small" id="openBoard" type="button"><svg class="ic" aria-hidden="true"><use href="#i-message-square-text"/></svg><span>伝言・要求ボード</span></button>
       <button class="btn small" id="refreshIcons" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh-cw"/></svg><span>更新</span></button>
       <p class="rail-note" id="iconStat" role="status" aria-live="polite" hidden></p>
       <button class="btn small" id="copyEndpoint" type="button" data-copy-endpoint><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>MCPのURLをコピー</span></button>
@@ -4105,6 +4105,7 @@ let armTimer = 0;
 function commsRender(t = S.tasks.get(S.sel)) {
   const unreadAll = [...S.dirs.values()].filter(isUnread).length;
   const cnt = $('#inboxCnt'); cnt.hidden = !unreadAll; cnt.textContent = unreadAll; cnt.setAttribute('aria-label', `未読の司令・要求 ${unreadAll}件`);
+  const bc = $('#boardCnt'); if (bc) { const bn = unreadAll + [...S.notes.values()].filter(noteUnread).length; bc.hidden = !bn; bc.textContent = bn; }
   if (S.board) { boardRender(); return; }
   if (!t) return;
   const run = t.status === 'running';
@@ -4165,7 +4166,7 @@ function boardRender() {
   else if (S.board === 'req') reqRender(t);
   else dirRender(t);
 }
-$('#openBoard').addEventListener('click', () => openBoard('note'));
+$('#openBoardTop').addEventListener('click', () => { if (S.board) closeBoard(); else openBoard('note'); });
 $('#boardBack').addEventListener('click', () => closeBoard());
 $('#btabs').addEventListener('click', (e) => { const b = e.target.closest('[data-btab]'); if (b) { S.board = b.dataset.btab; dirSig = reqSig = noteSig = ''; boardRender(); } });
 
