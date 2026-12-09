@@ -48,6 +48,11 @@ export function formPage() {
     <option value="addStep">addStep（ステップを記録）</option>
     <option value="finishTask">finishTask（作業を閉じる）</option>
     <option value="listTasks">listTasks（タスク一覧）</option>
+    <option value="postMessage">postMessage（伝言を書く）</option>
+    <option value="postDirective">postDirective（司令を送る）</option>
+    <option value="getDirective">getDirective（司令を読む）</option>
+    <option value="ackDirective">ackDirective（司令を受けたと知らせる）</option>
+    <option value="completeDirective">completeDirective（司令の完了を報告）</option>
   </select>
   <label for="f-taskid">taskId（addStep / finishTask で必須）</label>
   <input id="f-taskid" name="taskId" type="number" inputmode="numeric">
@@ -75,12 +80,22 @@ export function formPage() {
   </select>
   <label for="f-summary">終了サマリ（finishTask）</label>
   <textarea id="f-summary" name="summary" rows="3"></textarea>
+  <label for="f-to">宛先（postMessage / postDirective の to。例: muse、cue-tags、all、user）</label>
+  <input id="f-to" name="to" type="text">
+  <label for="f-body">本文（postMessage の body / postDirective の body）</label>
+  <textarea id="f-body" name="body" rows="4"></textarea>
+  <label for="f-background">背景（postDirective の background、任意）</label>
+  <textarea id="f-background" name="background" rows="3"></textarea>
+  <label for="f-acceptance">完了条件（postDirective の acceptance、1行に1項目）</label>
+  <textarea id="f-acceptance" name="acceptance" rows="3"></textarea>
+  <label for="f-directiveid">directiveId（getDirective / ackDirective / completeDirective で必須。startTask に紐付ける場合も）</label>
+  <input id="f-directiveid" name="directiveId" type="number" inputmode="numeric">
   <br>
   <button type="submit">送信</button>
 </form>`);
 }
 
-const ACTIONS = ["checkInbox", "startTask", "addStep", "finishTask", "listTasks"];
+const ACTIONS = ["checkInbox", "startTask", "addStep", "finishTask", "listTasks", "postMessage", "postDirective", "getDirective", "ackDirective", "completeDirective"];
 
 export async function handleFormPost(request, env, deps) {
   if (request.method !== "POST") return page(`<p>このURLはフォーム送信専用です。</p>`, 405);
@@ -138,6 +153,31 @@ export async function handleFormPost(request, env, deps) {
   if (action === "listTasks") {
     args.status = "all";
     args.limit = 20;
+  }
+  const directiveId = parseInt(get("directiveId"), 10);
+  if (action === "startTask" && Number.isFinite(directiveId)) args.directiveId = directiveId;
+  if (action === "postMessage") {
+    if (get("to")) args.to = get("to");
+    args.body = get("body");
+    if (!args.body) return page(`<p>postMessage には本文が必要です。</p>`, 400);
+  }
+  if (action === "postDirective") {
+    args.to = get("to");
+    args.title = get("title");
+    args.body = get("body");
+    if (get("background")) args.background = get("background");
+    const acc = get("acceptance").split("\n").map((s) => s.trim()).filter(Boolean);
+    if (acc.length) args.acceptance = acc;
+    if (!args.to || !args.title || !args.body) return page(`<p>postDirective には宛先・タイトル・本文が必要です。</p>`, 400);
+  }
+  if (action === "getDirective" || action === "ackDirective" || action === "completeDirective") {
+    if (!Number.isFinite(directiveId)) return page(`<p>この操作には directiveId が必要です。</p>`, 400);
+    args.directiveId = directiveId;
+  }
+  if (action === "completeDirective") {
+    const st = get("status") || "done";
+    args.status = st === "cancelled" ? "rejected" : st;
+    if (get("summary")) args.summary = get("summary");
   }
 
   try {
