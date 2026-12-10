@@ -53,10 +53,15 @@ export function formPage() {
     <option value="getDirective">getDirective（司令を読む）</option>
     <option value="ackDirective">ackDirective（司令を受けたと知らせる）</option>
     <option value="completeDirective">completeDirective（司令の完了を報告）</option>
+    <option value="saveDoc">saveDoc（Wiki ページを保存）</option>
+    <option value="getDoc">getDoc（Wiki ページを読む）</option>
+    <option value="listDocs">listDocs（Wiki ページ一覧）</option>
+    <option value="searchDocs">searchDocs（Wiki を検索）</option>
+    <option value="appendLog">appendLog（Wiki ログに1行追記）</option>
   </select>
   <label for="f-taskid">taskId（addStep / finishTask で必須）</label>
   <input id="f-taskid" name="taskId" type="number" inputmode="numeric">
-  <label for="f-title">タイトル（startTask / addStep で使用）</label>
+  <label for="f-title">タイトル（startTask / addStep / postDirective / saveDoc で使用）</label>
   <input id="f-title" name="title" type="text">
   <label for="f-detail">詳細（addStep の detail / startTask の summary）</label>
   <textarea id="f-detail" name="detail" rows="4"></textarea>
@@ -88,7 +93,7 @@ export function formPage() {
   <textarea id="f-summary" name="summary" rows="3"></textarea>
   <label for="f-to">宛先（postMessage / postDirective の to。例: muse、cue-tags、all、user）</label>
   <input id="f-to" name="to" type="text">
-  <label for="f-body">本文（postMessage の body / postDirective の body）</label>
+  <label for="f-body">本文（postMessage / postDirective / saveDoc / appendLog の body）</label>
   <textarea id="f-body" name="body" rows="4"></textarea>
   <label for="f-background">背景（postDirective の background、任意）</label>
   <textarea id="f-background" name="background" rows="3"></textarea>
@@ -98,12 +103,38 @@ export function formPage() {
   <input id="f-directiveid" name="directiveId" type="number" inputmode="numeric">
   <label for="f-ack">ackMessageIds（既読にする inbox の messageId。カンマ区切り、例: 12,13）</label>
   <input id="f-ack" name="ackMessageIds" type="text" placeholder="例: 12,13">
+  <label for="f-slug">slug（saveDoc / getDoc で必須）</label>
+  <input id="f-slug" name="slug" type="text" placeholder="例: project-overview">
+  <label for="f-category">カテゴリ（saveDoc / listDocs / searchDocs）</label>
+  <select id="f-category" name="category">
+    <option value="">（省略）</option>
+    <option value="project">project</option>
+    <option value="decision">decision</option>
+    <option value="howto">howto</option>
+    <option value="person">person</option>
+    <option value="log">log</option>
+  </select>
+  <label for="f-tags">タグ（saveDoc、カンマ区切り）</label>
+  <input id="f-tags" name="tags" type="text" placeholder="例: wiki, design">
+  <label for="f-doc-status">状態（saveDoc / listDocs / searchDocs）</label>
+  <select id="f-doc-status" name="doc_status">
+    <option value="">（省略）</option>
+    <option value="active">active</option>
+    <option value="draft">draft</option>
+    <option value="archived">archived</option>
+  </select>
+  <label for="f-query">検索語（searchDocs で必須）</label>
+  <input id="f-query" name="query" type="text">
   <br>
   <button type="submit">送信</button>
 </form>`);
 }
 
-const ACTIONS = ["checkInbox", "startTask", "addStep", "finishTask", "listTasks", "postMessage", "postDirective", "getDirective", "ackDirective", "completeDirective"];
+const ACTIONS = [
+  "checkInbox", "startTask", "addStep", "finishTask", "listTasks",
+  "postMessage", "postDirective", "getDirective", "ackDirective", "completeDirective",
+  "saveDoc", "getDoc", "listDocs", "searchDocs", "appendLog",
+];
 
 export async function handleFormPost(request, env, deps) {
   if (request.method !== "POST") return page(`<p>このURLはフォーム送信専用です。</p>`, 405);
@@ -191,6 +222,37 @@ export async function handleFormPost(request, env, deps) {
     const st = get("status") || "done";
     args.status = st === "cancelled" ? "rejected" : st;
     if (get("summary")) args.summary = get("summary");
+  }
+  if (action === "saveDoc") {
+    args.slug = get("slug");
+    args.body = get("body");
+    if (!args.slug || !args.body) return page(`<p>saveDoc には slug と本文が必要です。</p>`, 400);
+    if (get("title")) args.title = get("title");
+    if (get("category")) args.category = get("category");
+    if (get("doc_status")) args.status = get("doc_status");
+    const tagsRaw = get("tags");
+    if (tagsRaw) {
+      const tags = tagsRaw.split(/[,、]+/).map((s) => s.trim()).filter(Boolean);
+      if (tags.length) args.tags = tags;
+    }
+  }
+  if (action === "getDoc") {
+    args.slug = get("slug");
+    if (!args.slug) return page(`<p>getDoc には slug が必要です。</p>`, 400);
+  }
+  if (action === "listDocs") {
+    if (get("category")) args.category = get("category");
+    if (get("doc_status")) args.status = get("doc_status");
+  }
+  if (action === "searchDocs") {
+    args.query = get("query");
+    if (!args.query) return page(`<p>searchDocs には検索語が必要です。</p>`, 400);
+    if (get("category")) args.category = get("category");
+    if (get("doc_status")) args.status = get("doc_status");
+  }
+  if (action === "appendLog") {
+    args.body = get("body");
+    if (!args.body) return page(`<p>appendLog には本文が必要です。</p>`, 400);
   }
 
   try {
