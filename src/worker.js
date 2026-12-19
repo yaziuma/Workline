@@ -35,6 +35,7 @@ const SNAPSHOT_TASKS = 20; // 新しい方から、ルートタスクを20件(�
 const SNAPSHOT_STEPS = 400;
 const SNAPSHOT_SHOTS = 100; // 画面のサムネイル表示に使う直近の紐付き画像メタデータ上限
 const WALL_RECENT_MS = 6 * 3600000; // 壁掛けモードで直近ステップが必要な範囲(wall.html の RECENT_MS と一致)
+const SCHEMA_VERSION = 1; // スキーマ(表・索引・バックフィル)を変えたら上げる
 const RISKS = ["low", "medium", "high", "destructive"];
 const LIMIT_BODY = 6000;
 const DOC_BODY_MAX = 60000;
@@ -1271,11 +1272,17 @@ export class Board extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.resetCaches();
-    this.initSchema();
-    this.initPushSchema();
-    this.initThemeSchema();
-    this.initBadgeSchema();
-    this.initShareSchema();
+    // スキーマ初期化(DDL 40 件超)は DO が起きるたびに rows_read を消費するため、版が一致していれば省略する
+    let ver = null;
+    try { ver = ctx.storage.kv.get("schema_v"); } catch {}
+    if (ver !== SCHEMA_VERSION) {
+      this.initSchema();
+      this.initPushSchema();
+      this.initThemeSchema();
+      this.initBadgeSchema();
+      this.initShareSchema();
+      try { ctx.storage.kv.put("schema_v", SCHEMA_VERSION); } catch {}
+    }
     // クライアントの "ping" に、DOを起こさず "pong" を返す(接続維持と死活確認)
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
@@ -1303,7 +1310,6 @@ export class Board extends DurableObject {
     this._alarmArmed = false;
     this._hasPendingStops = undefined;
     this._hasPendingTaskMsgs = undefined;
-    this._pendingAgents = null;
   }
 
   markDirty(...keys) {
@@ -2134,21 +2140,15 @@ export class Board extends DurableObject {
       this._hasPendingStops = undefined;
     }
     if (acked.some((r) => r.to_task != null)) this._hasPendingTaskMsgs = undefined;
-    if (acked.some((r) => r.to_task == null)) this._pendingAgents = null;
     this.broadcast({ t: "message-acked", ids: ackedIds, ...(noteDeltas.length ? { noteDeltas } : {}) });
   }
 
   // この呼び出しの主(エージェント)とタスク宛の未読メッセージ行。優先度順(停止命令 > 要求 > 司令 > 伝言)
   // 未読宛先エージェント集合とタスク宛未読有無をメモリ保持し、該当なしなら 0 rows_read で即時返却
   inboxRowsFor(name, a, res, who) {
-    if (this._pendingAgents === null) {
-      const rows = this.sql.exec("SELECT DISTINCT to_id FROM messages WHERE status = 'pending' AND to_task IS NULL").toArray();
-      this._pendingAgents = new Set(rows.map((r) => r.to_id).filter(Boolean));
-    }
     if (this._hasPendingTaskMsgs === undefined) {
       this._hasPendingTaskMsgs = !!this.sql.exec("SELECT 1 FROM messages WHERE status = 'pending' AND to_task IS NOT NULL LIMIT 1").toArray().length;
     }
-    if (!this._hasPendingTaskMsgs && this._pendingAgents.size === 0) return [];
 
     const tid = toInt(res.taskId) ?? toInt(pick(a, "taskId", "task_id", "task"));
     const declared = parseAgent(pick(a, "agent", "ai"));
@@ -2158,7 +2158,7 @@ export class Board extends DurableObject {
     if (!id && declared) id = declared.id;
     if (!id && name === "listDirectives" && a.to) id = slugify(String(a.to));
 
-    const needAgent = !!(id && this._pendingAgents.has(id));
+    const needAgent = !!id; // messages_pending_agent 部分インデックスで当該宛先だけ引く(全件 DISTINCT 走査はしない)
     const needTask = !!this._hasPendingTaskMsgs && (tid !== null || !!id);
     if (!needAgent && !needTask) return [];
 
@@ -2174,8 +2174,7 @@ export class Board extends DurableObject {
           now,
         )
         .toArray();
-      if (!agentRows.length) this._pendingAgents.delete(id);
-      else out.push(...agentRows);
+      out.push(...agentRows);
     }
     if (needTask) {
       let taskRows;
@@ -2387,7 +2386,6 @@ export class Board extends DurableObject {
     const n = this.saveDir(r, "status = 'accepted', accepted_by = ?, accepted_at = ?, lease_until = ?, history = ?", [me, now, now + this.leaseMs(), this.hist(r, "accepted", me)]);
     // 「新しい司令・要求があります」の通知は、受領したら片付ける(同じ通知を何度も返さない)
     this.sql.exec("UPDATE messages SET status = 'acked', acked_at = ? WHERE ref_id = ? AND status = 'pending'", now, r.id);
-    this._pendingAgents = null;
     return { ok: true, directiveId: n.id, status: "accepted", leaseUntil: iso(n.lease_until) };
   }
 
@@ -2628,7 +2626,6 @@ export class Board extends DurableObject {
       )
       .one();
     if (r.to_task != null) this._hasPendingTaskMsgs = true;
-    else if (r.to_id && this._pendingAgents) this._pendingAgents.add(r.to_id);
     if (r.control) {
       this.markDirty("controlMsgs");
       if (r.control === "stop") this._hasPendingStops = true;
@@ -3070,7 +3067,6 @@ export class Board extends DurableObject {
           ag.id, now, now + this.leaseMs(), row.id, h2,
         ]);
         this.sql.exec("UPDATE messages SET status = 'acked', acked_at = ? WHERE ref_id = ? AND status = 'pending'", now, dir.id);
-        this._pendingAgents = null;
         ackedLease = iso(n.lease_until);
       } else {
         this.saveDir(dir, "child_task_id = ?, history = ?", [row.id, this.hist(dir, "child-task", ag.id, { taskId: row.id })]);
