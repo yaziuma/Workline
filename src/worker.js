@@ -33,6 +33,9 @@ const KEEP_TASKS = 100;
 const KEEP_DAYS = 30;
 const SNAPSHOT_TASKS = 20; // 新しい方から、ルートタスクを20件(その配下の子タスクは全部)
 const SNAPSHOT_STEPS = 400;
+const SNAPSHOT_SHOTS = 100; // 画面のサムネイル表示に使う直近の紐付き画像メタデータ上限
+const WALL_RECENT_MS = 6 * 3600000; // 壁掛けモードで直近ステップが必要な範囲(wall.html の RECENT_MS と一致)
+const SCHEMA_VERSION = 1; // スキーマ(表・索引・バックフィル)を変えたら上げる
 const RISKS = ["low", "medium", "high", "destructive"];
 const LIMIT_BODY = 6000;
 const DOC_BODY_MAX = 60000;
@@ -1123,6 +1126,7 @@ const taskRow = (r) => ({
   agentNumber: String(r.agent_no ?? 0).padStart(2, "0"),
   verified: !!r.verified,
   directiveId: r.directive_id ?? null,
+  ...(r.step_count != null ? { stepCount: r.step_count } : {}),
 });
 
 const agentRow = (r) => ({
@@ -1234,6 +1238,9 @@ const msgOut = (r) => compact({
 });
 const shotOut = (r) => ({ shotId: r.id, taskId: r.task_id ?? null, stepId: r.step_id ?? null, noteId: r.note_id ?? null, directiveId: r.directive_id ?? null, by: r.by_id, mime: r.mime, size: r.size, caption: r.caption, createdAt: iso(r.created_at) });
 const SHOT_COLS = "id, task_id, step_id, note_id, directive_id, by_id, mime, size, caption, created_at";
+// snapshot() の画面表示で実際に参照する列だけ(カバリングインデックス shots_meta から取得)
+const SHOT_SNAP_COLS = "id, step_id, note_id, directive_id, by_id, caption";
+const shotSnapOut = (r) => ({ shotId: r.id, stepId: r.step_id ?? null, noteId: r.note_id ?? null, directiveId: r.directive_id ?? null, by: r.by_id, caption: r.caption });
 const noteOut = (r, deliveries = []) => ({
   noteId: r.id, from: r.from_id, fromVerified: !!r.from_verified, to: parseJson(r.to_ids, []), toAll: parseJson(r.to_ids, []).length === 0,
   body: r.body, taskId: r.task_id ?? null, replyTo: r.reply_to ?? null, createdAt: iso(r.created_at),
@@ -1264,13 +1271,60 @@ export class Board extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    this.initSchema();
-    this.initPushSchema();
-    this.initThemeSchema();
-    this.initBadgeSchema();
-    this.initShareSchema();
+    this.resetCaches();
+    // スキーマ初期化(DDL 40 件超)は DO が起きるたびに rows_read を消費するため、版が一致していれば省略する
+    let ver = null;
+    try { ver = ctx.storage.kv.get("schema_v"); } catch {}
+    if (ver !== SCHEMA_VERSION) {
+      this.initSchema();
+      this.initPushSchema();
+      this.initThemeSchema();
+      this.initBadgeSchema();
+      this.initShareSchema();
+      try { ctx.storage.kv.put("schema_v", SCHEMA_VERSION); } catch {}
+    }
     // クライアントの "ping" に、DOを起こさず "pong" を返す(接続維持と死活確認)
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
+  // DO インスタンス内の読み取り削減キャッシュを初期化(書き込み時のみ該当セクションを dirty にする)
+  resetCaches() {
+    this._snap = { default: null, wall: null };
+    this._sec = {
+      tasksDefault: null,
+      tasksWall: null,
+      agents: null,
+      directives: null,
+      controlMsgs: null,
+      notes: null,
+      wallNotes: null,
+      shots: null,
+      approvals: null,
+      themes: null,
+      badges: null,
+    };
+    this._shareCache = new Map();
+    this._bannedCache = null;
+    this._nextLeaseAt = undefined;
+    this._nextApprovalExp = undefined;
+    this._alarmArmed = false;
+    this._hasPendingStops = undefined;
+    this._hasPendingTaskMsgs = undefined;
+  }
+
+  markDirty(...keys) {
+    for (const k of keys) {
+      if (k === "tasks") {
+        this._sec.tasksDefault = null;
+        this._sec.tasksWall = null;
+        this._snap.default = null;
+        this._snap.wall = null;
+      } else {
+        if (k in this._sec) this._sec[k] = null;
+        this._snap.default = null;
+        if (k === "agents" || k === "wallNotes" || k === "approvals") this._snap.wall = null;
+      }
+    }
   }
 
   // ログ側の表。全リセットのときは、これを全部捨ててもう一度作る(AUTOINCREMENT の番号も 1 からに戻る)
@@ -1367,12 +1421,52 @@ export class Board extends DurableObject {
       "ALTER TABLE messages ADD COLUMN note_id INTEGER",
       "ALTER TABLE messages ADD COLUMN ref_id INTEGER",
       "ALTER TABLE messages ADD COLUMN delivered_count INTEGER NOT NULL DEFAULT 0",
+      "ALTER TABLE tasks ADD COLUMN step_count INTEGER",
     ]) {
       try {
         this.sql.exec(ddl);
       } catch {}
     }
-    try { this.sql.exec("CREATE INDEX IF NOT EXISTS messages_note ON messages (note_id)"); } catch {}
+    // ホットな WHERE / ORDER BY 向けインデックス(DO rows_read 削減)
+    for (const idx of [
+      "CREATE INDEX IF NOT EXISTS messages_note ON messages (note_id)",
+      "CREATE INDEX IF NOT EXISTS tasks_parent_id ON tasks (parent_id, id DESC)",
+      "CREATE INDEX IF NOT EXISTS tasks_root_id ON tasks (root_id, id DESC)",
+      "CREATE INDEX IF NOT EXISTS tasks_agent_id ON tasks (agent_id, id DESC)",
+      "CREATE INDEX IF NOT EXISTS tasks_status_id ON tasks (status, id DESC)",
+      "CREATE INDEX IF NOT EXISTS tasks_running ON tasks (id DESC) WHERE status = 'running'",
+      "CREATE INDEX IF NOT EXISTS tasks_running_agent ON tasks (agent_id, id DESC) WHERE status = 'running'",
+      "CREATE INDEX IF NOT EXISTS tasks_root_null ON tasks (id) WHERE root_id IS NULL",
+      "CREATE INDEX IF NOT EXISTS tasks_stepcount_null ON tasks (id) WHERE step_count IS NULL",
+      "CREATE INDEX IF NOT EXISTS steps_task_running ON steps (task_id) WHERE status = 'running'",
+      "CREATE INDEX IF NOT EXISTS agents_last_seen ON agents (last_seen DESC)",
+      "CREATE INDEX IF NOT EXISTS directives_accepted_lease ON directives (lease_until) WHERE status = 'accepted' AND lease_until IS NOT NULL",
+      "CREATE INDEX IF NOT EXISTS directives_accepted_by ON directives (accepted_by, id) WHERE status = 'accepted'",
+      "CREATE INDEX IF NOT EXISTS messages_control ON messages (id DESC) WHERE control IS NOT NULL",
+      "CREATE INDEX IF NOT EXISTS messages_stop_pending ON messages (to_task) WHERE control = 'stop' AND status = 'pending'",
+      "CREATE INDEX IF NOT EXISTS messages_pending_agent ON messages (to_id, id) WHERE status = 'pending' AND to_task IS NULL",
+      "CREATE INDEX IF NOT EXISTS messages_pending_task ON messages (to_task, id) WHERE status = 'pending' AND to_task IS NOT NULL",
+      "CREATE INDEX IF NOT EXISTS messages_ref_pending ON messages (ref_id) WHERE status = 'pending' AND ref_id IS NOT NULL",
+      "CREATE INDEX IF NOT EXISTS approvals_pending_exp ON approvals (expires_at) WHERE status = 'pending'",
+      "CREATE INDEX IF NOT EXISTS approvals_task_pending ON approvals (task_id) WHERE status = 'pending'",
+      "CREATE INDEX IF NOT EXISTS shots_meta ON shots (id DESC, step_id, note_id, directive_id, by_id, caption) WHERE step_id IS NOT NULL OR note_id IS NOT NULL OR directive_id IS NOT NULL",
+      "CREATE INDEX IF NOT EXISTS shots_task ON shots (task_id, by_id)",
+      "CREATE INDEX IF NOT EXISTS shots_note ON shots (note_id, id) WHERE note_id IS NOT NULL",
+      "CREATE INDEX IF NOT EXISTS shots_directive ON shots (directive_id, id) WHERE directive_id IS NOT NULL",
+    ]) {
+      try {
+        this.sql.exec(idx);
+      } catch {}
+    }
+    // 1回限りのバックフィル(部分インデックス利用のため完了後は 0 rows_read)
+    try {
+      if (this.sql.exec("SELECT 1 FROM tasks WHERE root_id IS NULL LIMIT 1").toArray().length) {
+        this.sql.exec("UPDATE tasks SET root_id = id WHERE root_id IS NULL");
+      }
+      if (this.sql.exec("SELECT 1 FROM tasks WHERE step_count IS NULL LIMIT 1").toArray().length) {
+        this.sql.exec("UPDATE tasks SET step_count = (SELECT COUNT(*) FROM steps WHERE steps.task_id = tasks.id) WHERE step_count IS NULL");
+      }
+    } catch {}
     // Wiki(恒常ナレッジ): 全リセット(LOG_TABLES)には入れず、テーマ・購読と同じく残す
     this.sql.exec(`CREATE TABLE IF NOT EXISTS docs (
       slug TEXT PRIMARY KEY,
@@ -1423,7 +1517,10 @@ export class Board extends DurableObject {
   }
   themeRedeem(id) {
     const had = this.sql.exec("SELECT 1 FROM themes WHERE id = ?", id).toArray().length > 0;
-    if (!had) this.sql.exec("INSERT INTO themes (id, unlocked_at) VALUES (?, ?)", id, Date.now());
+    if (!had) {
+      this.sql.exec("INSERT INTO themes (id, unlocked_at) VALUES (?, ?)", id, Date.now());
+      this.markDirty("themes");
+    }
     const themes = this.themeList();
     if (!had) this.broadcast({ t: "theme", themes }); // 開いている他の端末にも、獲得したことを知らせる
     return { theme: id, already: had, themes };
@@ -1476,7 +1573,10 @@ export class Board extends DurableObject {
   }
   badgeRedeem(id) {
     const had = this.sql.exec("SELECT 1 FROM badges WHERE id = ?", id).toArray().length > 0;
-    if (!had) this.sql.exec("INSERT INTO badges (id, unlocked_at) VALUES (?, ?)", id, Date.now());
+    if (!had) {
+      this.sql.exec("INSERT INTO badges (id, unlocked_at) VALUES (?, ?)", id, Date.now());
+      this.markDirty("badges");
+    }
     const badges = this.badgeList();
     if (!had) this.broadcast({ t: "badge", badges }); // 開いている他の端末にも、獲得したことを知らせる
     return { badge: id, already: had, badges };
@@ -1487,6 +1587,7 @@ export class Board extends DurableObject {
     const now = Date.now();
     for (const id of Object.values(THEME_CODES)) this.sql.exec("INSERT OR IGNORE INTO themes (id, unlocked_at) VALUES (?, ?)", id, now);
     for (const id of Object.values(BADGE_CODES)) this.sql.exec("INSERT OR IGNORE INTO badges (id, unlocked_at) VALUES (?, ?)", id, now);
+    this.markDirty("themes", "badges");
     const themes = this.themeList(), badges = this.badgeList();
     this.broadcast({ t: "theme", themes });
     this.broadcast({ t: "badge", badges });
@@ -1496,6 +1597,7 @@ export class Board extends DurableObject {
   resetUnlocks() {
     this.sql.exec("DELETE FROM themes");
     this.sql.exec("DELETE FROM badges");
+    this.markDirty("themes", "badges");
     const themes = this.themeList(), badges = this.badgeList();
     this.broadcast({ t: "theme", themes });
     this.broadcast({ t: "badge", badges });
@@ -1561,25 +1663,36 @@ export class Board extends DurableObject {
     const now = Date.now();
     const expiresAt = ttl > 0 ? now + Math.round(ttl * 3600000) : null;
     this.sql.exec("INSERT INTO share_links (token, label, created_at, expires_at) VALUES (?, ?, ?, ?)", token, label, now, expiresAt);
+    this._shareCache.clear();
     return { ok: true, link: { token, label, createdAt: now, expiresAt, expired: false }, links: this.shareList() };
   }
   shareRevoke(b) {
     this.sql.exec("DELETE FROM share_links WHERE token = ?", String(b?.token ?? ""));
+    this._shareCache.clear();
     return { ok: true, links: this.shareList() };
   }
   bannedList() {
-    return this.sql.exec("SELECT word FROM banned_words ORDER BY word").toArray().map((r) => r.word);
+    if (this._bannedCache) return this._bannedCache;
+    this._bannedCache = this.sql.exec("SELECT word FROM banned_words ORDER BY word").toArray().map((r) => r.word);
+    return this._bannedCache;
   }
   bannedSet(b) {
     const words = [...new Set((Array.isArray(b?.words) ? b.words : []).map((w) => String(w).trim()).filter(Boolean))].slice(0, 100).map((w) => w.slice(0, 50));
     this.sql.exec("DELETE FROM banned_words");
     for (const w of words) this.sql.exec("INSERT INTO banned_words (word) VALUES (?)", w);
+    this._bannedCache = null;
     return { ok: true, words: this.bannedList() };
   }
   findShare(key) {
     const k = String(key || "");
     if (!k) return null;
-    return this.sql.exec("SELECT token, label, expires_at FROM share_links").toArray().find((r) => safeEqual(r.token, k)) || null;
+    if (this._shareCache.has(k)) return this._shareCache.get(k);
+    // PRIMARY KEY (token) で1行だけ取得し、安全比較で確認してキャッシュ
+    const r = this.sql.exec("SELECT token, label, expires_at FROM share_links WHERE token = ?", k).toArray()[0] || null;
+    const hit = r && safeEqual(r.token, k) ? r : null;
+    if (this._shareCache.size > 200) this._shareCache.clear();
+    this._shareCache.set(k, hit);
+    return hit;
   }
   // 閲覧キーが実在し、期限内か(アイコン配信とWebSocket接続の認証に使う)
   shareValid(key) {
@@ -1592,9 +1705,7 @@ export class Board extends DurableObject {
     const hit = this.findShare(key);
     if (!hit) return null;
     if (hit.expires_at != null && hit.expires_at <= Date.now()) return { expired: true };
-    const snap = this.snapshot();
-    snap.shots = [];
-    snap.view = { label: hit.label, expiresAt: hit.expires_at };
+    const snap = { ...this.snapshot(), shots: [], view: { label: hit.label, expiresAt: hit.expires_at } };
     return maskStrings(snap, this.bannedList());
   }
 
@@ -1691,27 +1802,27 @@ export class Board extends DurableObject {
     }
   }
 
-  // 指定タスク群のステップを一括取得する(N+1 解消 + 遅延ロード用)
+  // 指定タスク群のステップを1クエリ(UNION ALL + steps_task インデックスの逆順LIMIT)でまとめて取得
+  // ROW_NUMBER() と異なり各タスク最大 perTaskLimit 行しかスキャンしないため rows_read を大幅削減
   loadStepsBulk(taskIds, perTaskLimit = SNAPSHOT_STEPS, includeDetail = true) {
     const map = new Map();
     if (!taskIds.length) return map;
     const cols = includeDetail
       ? "id, task_id, kind, title, detail, status, plan_idx, agent_id, created_at, updated_at, ended_at"
       : "id, task_id, kind, title, '' AS detail, status, plan_idx, agent_id, created_at, updated_at, ended_at";
-    // SQLite パラメータ上限対策で 100 件ずつチャンク化
-    for (let i = 0; i < taskIds.length; i += 100) {
-      const chunk = taskIds.slice(i, i + 100);
-      const q = chunk.map(() => "?").join(",");
-      const rows = this.sql
-        .exec(
-          `SELECT ${cols} FROM (
-             SELECT ${cols}, ROW_NUMBER() OVER (PARTITION BY task_id ORDER BY id DESC) AS rn
-             FROM steps WHERE task_id IN (${q})
-           ) WHERE rn <= ? ORDER BY task_id, id`,
-          ...chunk,
-          perTaskLimit,
-        )
-        .toArray();
+    // SQLite 複合SELECT上限を避け 25 件ずつチャンク化(通常 eager は 1〜5 件なので 1 クエリ)
+    for (let i = 0; i < taskIds.length; i += 25) {
+      const chunk = taskIds.slice(i, i + 25);
+      const branches = [];
+      const params = [];
+      for (const tid of chunk) {
+        branches.push(`SELECT * FROM (SELECT ${cols} FROM steps WHERE task_id = ? ORDER BY id DESC LIMIT ?)`);
+        params.push(tid, perTaskLimit);
+      }
+      const sql = chunk.length === 1
+        ? `SELECT * FROM (SELECT ${cols} FROM steps WHERE task_id = ? ORDER BY id DESC LIMIT ?) ORDER BY id`
+        : `${branches.join(" UNION ALL ")} ORDER BY task_id, id`;
+      const rows = this.sql.exec(sql, ...params).toArray();
       for (const r of rows) {
         let arr = map.get(r.task_id);
         if (!arr) { arr = []; map.set(r.task_id, arr); }
@@ -1721,22 +1832,10 @@ export class Board extends DurableObject {
     return map;
   }
 
-  stepCountsBulk(taskIds) {
-    const counts = new Map();
-    for (let i = 0; i < taskIds.length; i += 100) {
-      const chunk = taskIds.slice(i, i + 100);
-      const q = chunk.map(() => "?").join(",");
-      for (const r of this.sql.exec(`SELECT task_id, COUNT(*) AS n FROM steps WHERE task_id IN (${q}) GROUP BY task_id`, ...chunk).toArray()) {
-        counts.set(r.task_id, r.n);
-      }
-    }
-    return counts;
-  }
-
   taskSteps({ ids = [], rootId = null, viewKey = "" } = {}) {
     let targetIds = [...new Set(ids.filter((n) => Number.isFinite(n)))];
     if (rootId !== null) {
-      const treeIds = this.sql.exec("SELECT id FROM tasks WHERE COALESCE(root_id, id) = ? LIMIT 200", rootId).toArray().map((r) => r.id);
+      const treeIds = this.sql.exec("SELECT id FROM tasks WHERE root_id = ? LIMIT 200", rootId).toArray().map((r) => r.id);
       targetIds = [...new Set([...targetIds, ...treeIds])];
     }
     const byTask = this.loadStepsBulk(targetIds, SNAPSHOT_STEPS, true);
@@ -1747,77 +1846,132 @@ export class Board extends DurableObject {
     return out;
   }
 
-  snapshot(opts = {}) {
-    const mode = opts.mode === "wall" ? "wall" : "default";
-    const full = !!opts.full;
-    const tasks = this.sql
+  loadSnapshotTasks() {
+    return this.sql
       .exec(
-        `SELECT * FROM tasks WHERE COALESCE(root_id, id) IN
+        `SELECT * FROM tasks WHERE root_id IN
            (SELECT id FROM tasks WHERE parent_id IS NULL ORDER BY id DESC LIMIT ?)
          ORDER BY id DESC LIMIT 200`,
         SNAPSHOT_TASKS,
       )
       .toArray()
       .map(taskRow);
-    const allIds = tasks.map((t) => t.id);
-    const counts = this.stepCountsBulk(allIds);
+  }
+
+  snapshot(opts = {}) {
+    const mode = opts.mode === "wall" ? "wall" : "default";
+    const full = !!opts.full;
+    const now = Date.now();
+
+    if (!full && this._snap[mode]) {
+      return { ...this._snap[mode], serverTime: now };
+    }
 
     if (mode === "wall") {
-      // 壁掛けモード用: 各タスク直近4ステップ(detail不要)、承認待ち・最新伝言のみ返し、directives/shots/messages/themes/badges を省略
-      const wallSteps = this.loadStepsBulk(allIds, 4, false);
-      for (const t of tasks) {
-        t.steps = wallSteps.get(t.id) || [];
-        t.stepCount = counts.get(t.id) ?? t.steps.length;
-        t.stepsLoaded = false;
+      if (!this._sec.tasksWall) {
+        const tasks = this.loadSnapshotTasks();
+        // 壁掛けモードが実際に表示するタスク(実行中 + 6時間以内の完了 + 直近ルート4件)だけ直近4ステップを取得
+        const activeIds = new Set();
+        let rootSeen = 0;
+        for (const t of tasks) {
+          if (t.status === "running" || now - (t.finishedAt || t.updatedAt) <= WALL_RECENT_MS) activeIds.add(t.id);
+          if (t.parentId == null && rootSeen < 4) { activeIds.add(t.id); rootSeen++; }
+        }
+        const wallSteps = this.loadStepsBulk([...activeIds], 4, false);
+        for (const t of tasks) {
+          t.steps = wallSteps.get(t.id) || [];
+          t.stepCount = t.stepCount ?? t.steps.length;
+          t.stepsLoaded = false;
+        }
+        this._sec.tasksWall = tasks;
       }
-      const wallNotes = this.sql
-        .exec("SELECT * FROM notes ORDER BY id DESC LIMIT 20")
-        .toArray()
-        .map((r) => ({ noteId: r.id, from: r.from_id, body: r.body, taskId: r.task_id ?? null, createdAt: iso(r.created_at) }));
-      return {
+      if (!this._sec.agents) this._sec.agents = this.sql.exec("SELECT * FROM agents ORDER BY last_seen DESC LIMIT 50").toArray().map(agentRow);
+      if (!this._sec.wallNotes) {
+        this._sec.wallNotes = this.sql
+          .exec("SELECT id, from_id, body, task_id, created_at FROM notes ORDER BY id DESC LIMIT 20")
+          .toArray()
+          .map((r) => ({ noteId: r.id, from: r.from_id, body: r.body, taskId: r.task_id ?? null, createdAt: iso(r.created_at) }));
+      }
+      if (!this._sec.approvals) this._sec.approvals = this.sql.exec("SELECT * FROM approvals ORDER BY id DESC LIMIT 50").toArray().map(approvalOut);
+      const out = {
         t: "snapshot",
         mode: "wall",
-        serverTime: Date.now(),
-        agents: this.sql.exec("SELECT * FROM agents ORDER BY last_seen DESC LIMIT 50").toArray().map(agentRow),
-        tasks,
-        notes: wallNotes,
-        approvals: this.sql.exec("SELECT * FROM approvals ORDER BY id DESC LIMIT 50").toArray().map(approvalOut),
+        serverTime: now,
+        agents: this._sec.agents,
+        tasks: this._sec.tasksWall,
+        notes: this._sec.wallNotes,
+        approvals: this._sec.approvals,
       };
+      this._snap.wall = out;
+      return out;
     }
 
-    // 通常モード: 初期表示で必要なタスク(最新ルート配下 + 実行中タスク配下)のみ steps 同梱、それ以外は遅延ロード
-    const eagerRoots = new Set();
-    const latestRoot = tasks.find((t) => t.parentId == null);
-    if (latestRoot) eagerRoots.add(latestRoot.rootId);
-    for (const t of tasks) if (t.status === "running") eagerRoots.add(t.rootId);
-    const eagerIds = full ? allIds : tasks.filter((t) => eagerRoots.has(t.rootId)).map((t) => t.id);
-    const eagerSet = new Set(eagerIds);
-    const stepsMap = this.loadStepsBulk(eagerIds, SNAPSHOT_STEPS, true);
-    for (const t of tasks) {
-      t.stepCount = counts.get(t.id) ?? 0;
-      if (eagerSet.has(t.id)) {
+    let tasks;
+    if (full) {
+      tasks = this.loadSnapshotTasks();
+      const allIds = tasks.map((t) => t.id);
+      const stepsMap = this.loadStepsBulk(allIds, SNAPSHOT_STEPS, true);
+      for (const t of tasks) {
         t.steps = stepsMap.get(t.id) || [];
+        t.stepCount = t.stepCount ?? t.steps.length;
         t.stepsLoaded = true;
-      } else {
-        t.steps = [];
-        t.stepsLoaded = false;
       }
+    } else {
+      if (!this._sec.tasksDefault) {
+        const list = this.loadSnapshotTasks();
+        // 通常モード: 初期表示で必要なタスク(最新ルート配下 + 実行中タスク配下)のみ steps 同梱、それ以外は遅延ロード
+        const eagerRoots = new Set();
+        const latestRoot = list.find((t) => t.parentId == null);
+        if (latestRoot) eagerRoots.add(latestRoot.rootId);
+        for (const t of list) if (t.status === "running") eagerRoots.add(t.rootId);
+        const eagerIds = list.filter((t) => eagerRoots.has(t.rootId)).map((t) => t.id);
+        const eagerSet = new Set(eagerIds);
+        const stepsMap = this.loadStepsBulk(eagerIds, SNAPSHOT_STEPS, true);
+        for (const t of list) {
+          t.stepCount = t.stepCount ?? 0;
+          if (eagerSet.has(t.id)) {
+            t.steps = stepsMap.get(t.id) || [];
+            t.stepsLoaded = true;
+          } else {
+            t.steps = [];
+            t.stepsLoaded = false;
+          }
+        }
+        this._sec.tasksDefault = list;
+      }
+      tasks = this._sec.tasksDefault;
     }
-    return {
+
+    if (!this._sec.themes) this._sec.themes = this.themeList();
+    if (!this._sec.badges) this._sec.badges = this.badgeList();
+    if (!this._sec.agents) this._sec.agents = this.sql.exec("SELECT * FROM agents ORDER BY last_seen DESC LIMIT 50").toArray().map(agentRow);
+    if (!this._sec.directives) this._sec.directives = this.sql.exec("SELECT * FROM directives ORDER BY id DESC LIMIT 120").toArray().map(dirOut);
+    if (!this._sec.controlMsgs) this._sec.controlMsgs = this.sql.exec("SELECT * FROM messages WHERE control IS NOT NULL ORDER BY id DESC LIMIT 50").toArray().map(msgOut);
+    if (!this._sec.notes) this._sec.notes = this.noteList(150);
+    if (!this._sec.shots) {
+      this._sec.shots = this.sql
+        .exec(`SELECT ${SHOT_SNAP_COLS} FROM shots WHERE step_id IS NOT NULL OR note_id IS NOT NULL OR directive_id IS NOT NULL ORDER BY id DESC LIMIT ?`, SNAPSHOT_SHOTS)
+        .toArray()
+        .map(shotSnapOut);
+    }
+    if (!this._sec.approvals) this._sec.approvals = this.sql.exec("SELECT * FROM approvals ORDER BY id DESC LIMIT 50").toArray().map(approvalOut);
+
+    const out = {
       t: "snapshot",
-      serverTime: Date.now(),
-      themes: this.themeList(),
-      badges: this.badgeList(),
+      serverTime: now,
+      themes: this._sec.themes,
+      badges: this._sec.badges,
       auth: { writeOpen: !this.env.MCP_TOKEN && !agentTokens(this.env).length, readOpen: !this.env.VIEW_TOKEN, agentAuth: agentTokens(this.env).length > 0 },
-      agents: this.sql.exec("SELECT * FROM agents ORDER BY last_seen DESC LIMIT 50").toArray().map(agentRow),
+      agents: this._sec.agents,
       tasks,
-      directives: this.sql.exec("SELECT * FROM directives ORDER BY id DESC LIMIT 120").toArray().map(dirOut),
-      // 画面で使うのは停止命令の状態だけ(伝言は notes、司令・要求は directives)
-      messages: this.sql.exec("SELECT * FROM messages WHERE control IS NOT NULL ORDER BY id DESC LIMIT 50").toArray().map(msgOut),
-      notes: this.noteList(150),
-      shots: this.sql.exec(`SELECT ${SHOT_COLS} FROM shots ORDER BY id DESC LIMIT 500`).toArray().map(shotOut),
-      approvals: this.sql.exec("SELECT * FROM approvals ORDER BY id DESC LIMIT 50").toArray().map(approvalOut),
+      directives: this._sec.directives,
+      messages: this._sec.controlMsgs,
+      notes: this._sec.notes,
+      shots: this._sec.shots,
+      approvals: this._sec.approvals,
     };
+    if (!full) this._snap.default = out;
+    return out;
   }
 
   /* --- MCPツール --- */
@@ -1828,10 +1982,12 @@ export class Board extends DurableObject {
     this.reap();
     this.expireApprovals();
     this.ackMessages(a.ackMessageIds);
-    // 停止命令は超優先: 出ている間は、新しい仕事を始める・頼む・増やす操作をサーバーが断る
-    const me = this.callerId(name, a, who);
-    if (BLOCKED_AFTER_STOP.includes(name) && me && this.pendingStop(me)) {
-      throw new Error("停止命令が出ています。新しい作業・司令・伝言・確認は始められません。ステップを1件記録して finishTask(status=\"cancelled\") で閉じてください。");
+    // 停止命令は超優先: 出ている間は、新しい仕事を始める・頼む・増やす操作をサーバーが断る(対象ツール時のみ callerId を解決)
+    if (BLOCKED_AFTER_STOP.includes(name)) {
+      const me = this.callerId(name, a, who);
+      if (me && this.pendingStop(me)) {
+        throw new Error("停止命令が出ています。新しい作業・司令・伝言・確認は始められません。ステップを1件記録して finishTask(status=\"cancelled\") で閉じてください。");
+      }
     }
     let res;
     switch (name) {
@@ -1910,8 +2066,12 @@ export class Board extends DurableObject {
     return declared ? declared.id : "";
   }
 
-  // そのAIの実行中タスクに、まだ確認されていない停止命令が出ているか
+  // そのAIの実行中タスクに、まだ確認されていない停止命令が出ているか(0件時はインメモリ短絡で 0 rows_read)
   pendingStop(agentId) {
+    if (this._hasPendingStops === undefined) {
+      this._hasPendingStops = !!this.sql.exec("SELECT 1 FROM messages WHERE control = 'stop' AND status = 'pending' LIMIT 1").toArray().length;
+    }
+    if (!this._hasPendingStops) return false;
     return !!this.sql
       .exec(
         `SELECT 1 FROM messages WHERE control = 'stop' AND status = 'pending'
@@ -1940,10 +2100,16 @@ export class Board extends DurableObject {
     return JSON.stringify(h);
   }
 
-  // リース切れの accepted を posted に戻す(履歴と expiredCount に残す)。呼び出しのたびに遅延評価
+  // リース切れの accepted を posted に戻す(履歴と expiredCount に残す)。最短満了時刻をメモリ保持し、期限前は 0 rows_read
   reap() {
     const now = Date.now();
-    for (const r of this.sql.exec("SELECT * FROM directives WHERE status = 'accepted' AND lease_until IS NOT NULL AND lease_until < ?", now).toArray()) {
+    if (this._nextLeaseAt === undefined) {
+      const m = this.sql.exec("SELECT MIN(lease_until) AS m FROM directives WHERE status = 'accepted' AND lease_until IS NOT NULL").one().m;
+      this._nextLeaseAt = m ?? Infinity;
+    }
+    if (now < this._nextLeaseAt) return;
+    const rows = this.sql.exec("SELECT * FROM directives WHERE status = 'accepted' AND lease_until IS NOT NULL AND lease_until < ?", now).toArray();
+    for (const r of rows) {
       const n = this.sql
         .exec(
           "UPDATE directives SET status = 'posted', accepted_by = NULL, accepted_at = NULL, lease_until = NULL, expired_count = expired_count + 1, history = ? WHERE id = ? RETURNING *",
@@ -1953,6 +2119,9 @@ export class Board extends DurableObject {
         .one();
       this.broadcast({ t: "directive", directive: dirOut(n) });
     }
+    if (rows.length) this.markDirty("directives");
+    const next = this.sql.exec("SELECT MIN(lease_until) AS m FROM directives WHERE status = 'accepted' AND lease_until IS NOT NULL").one().m;
+    this._nextLeaseAt = next ?? Infinity;
   }
 
   ackMessages(ids) {
@@ -1960,35 +2129,83 @@ export class Board extends DurableObject {
     if (!list.length) return;
     const q = list.map(() => "?").join(",");
     const acked = this.sql
-      .exec(`UPDATE messages SET status = 'acked', acked_at = ? WHERE status = 'pending' AND id IN (${q}) RETURNING id, note_id, to_id`, Date.now(), ...list)
+      .exec(`UPDATE messages SET status = 'acked', acked_at = ? WHERE status = 'pending' AND id IN (${q}) RETURNING id, note_id, to_id, to_task, control`, Date.now(), ...list)
       .toArray();
     if (!acked.length) return;
     const ackedIds = acked.map((r) => r.id);
     const noteDeltas = acked.filter((r) => r.note_id != null).map((r) => ({ noteId: r.note_id, to: r.to_id, status: "read" }));
+    if (noteDeltas.length) this.markDirty("notes");
+    if (acked.some((r) => r.control != null)) {
+      this.markDirty("controlMsgs");
+      this._hasPendingStops = undefined;
+    }
+    if (acked.some((r) => r.to_task != null)) this._hasPendingTaskMsgs = undefined;
     this.broadcast({ t: "message-acked", ids: ackedIds, ...(noteDeltas.length ? { noteDeltas } : {}) });
   }
 
   // この呼び出しの主(エージェント)とタスク宛の未読メッセージ行。優先度順(停止命令 > 要求 > 司令 > 伝言)
+  // 未読宛先エージェント集合とタスク宛未読有無をメモリ保持し、該当なしなら 0 rows_read で即時返却
   inboxRowsFor(name, a, res, who) {
+    if (this._hasPendingTaskMsgs === undefined) {
+      this._hasPendingTaskMsgs = !!this.sql.exec("SELECT 1 FROM messages WHERE status = 'pending' AND to_task IS NOT NULL LIMIT 1").toArray().length;
+    }
+
     const tid = toInt(res.taskId) ?? toInt(pick(a, "taskId", "task_id", "task"));
     const declared = parseAgent(pick(a, "agent", "ai"));
     let id = who.id || "";
     if (!id && name === "startTask" && declared) id = declared.id;
-    if (!id && tid !== null) id = this.getTask(tid)?.agent || "";
+    if (!id && tid !== null) id = (res && typeof res.agent === "string" && res.agent) || this.getTask(tid)?.agent || "";
     if (!id && declared) id = declared.id;
     if (!id && name === "listDirectives" && a.to) id = slugify(String(a.to));
-    return this.sql
-      .exec(
-        `SELECT * FROM messages WHERE status = 'pending' AND (expires_at IS NULL OR expires_at > ?)
-           AND ((to_task IS NULL AND to_id = ?) OR (to_task IS NOT NULL AND (to_task = ? OR (? <> '' AND to_task IN (SELECT id FROM tasks WHERE agent_id = ? AND status = 'running')))))
-         ORDER BY (control IS NOT NULL) DESC, prio DESC, id LIMIT 20`,
-        Date.now(),
-        id,
-        tid ?? -1,
-        id,
-        id,
-      )
-      .toArray();
+
+    const needAgent = !!id; // messages_pending_agent 部分インデックスで当該宛先だけ引く(全件 DISTINCT 走査はしない)
+    const needTask = !!this._hasPendingTaskMsgs && (tid !== null || !!id);
+    if (!needAgent && !needTask) return [];
+
+    const now = Date.now();
+    const out = [];
+    if (needAgent) {
+      const agentRows = this.sql
+        .exec(
+          `SELECT * FROM messages WHERE status = 'pending' AND to_task IS NULL AND to_id = ?
+             AND (expires_at IS NULL OR expires_at > ?)
+           ORDER BY prio DESC, id LIMIT 20`,
+          id,
+          now,
+        )
+        .toArray();
+      out.push(...agentRows);
+    }
+    if (needTask) {
+      let taskRows;
+      if (id) {
+        taskRows = this.sql
+          .exec(
+            `SELECT * FROM messages WHERE status = 'pending' AND to_task IS NOT NULL
+               AND (to_task = ? OR to_task IN (SELECT id FROM tasks WHERE agent_id = ? AND status = 'running'))
+               AND (expires_at IS NULL OR expires_at > ?)
+             ORDER BY (control IS NOT NULL) DESC, prio DESC, id LIMIT 20`,
+            tid ?? -1,
+            id,
+            now,
+          )
+          .toArray();
+      } else {
+        taskRows = this.sql
+          .exec(
+            `SELECT * FROM messages WHERE status = 'pending' AND to_task = ?
+               AND (expires_at IS NULL OR expires_at > ?)
+             ORDER BY (control IS NOT NULL) DESC, prio DESC, id LIMIT 20`,
+            tid,
+            now,
+          )
+          .toArray();
+      }
+      out.push(...taskRows);
+    }
+    if (out.length <= 1) return out;
+    out.sort((x, y) => ((y.control != null) - (x.control != null)) || ((y.prio || 1) - (x.prio || 1)) || (x.id - y.id));
+    return out.slice(0, 20);
   }
 
   getDir(a) {
@@ -2006,6 +2223,12 @@ export class Board extends DurableObject {
 
   saveDir(r, set, args) {
     const n = this.sql.exec(`UPDATE directives SET ${set} WHERE id = ? RETURNING *`, ...args, r.id).one();
+    this.markDirty("directives");
+    if (n.status === "accepted" && n.lease_until != null) {
+      this._nextLeaseAt = this._nextLeaseAt === undefined ? undefined : Math.min(this._nextLeaseAt, n.lease_until);
+    } else if (r.status === "accepted") {
+      this._nextLeaseAt = undefined;
+    }
     this.broadcast({ t: "directive", directive: dirOut(n) });
     return n;
   }
@@ -2071,6 +2294,7 @@ export class Board extends DurableObject {
         ? `【要求 #${r.id}】「${title}」(from ${from}${spec.urgency && spec.urgency !== "normal" ? `, ${spec.urgency}` : ""}${spec.deadline ? `, 期限:${spec.deadline}` : ""})${preview ? ` ${preview}${body.length > 200 ? "…" : ""}` : ""}${this.shotsLine(linked)} → getDirective(${r.id}) で全文確認`
         : `【司令 #${r.id}】「${title}」(from ${from}) → getDirective(${r.id}) で確認`,
     });
+    this.markDirty("directives");
     this.broadcast({ t: "directive", directive: dirOut(r) });
     return { r, label, target };
   }
@@ -2171,6 +2395,7 @@ export class Board extends DurableObject {
     if (r.status !== "accepted") throw new Error(`指令 #${r.id} は ${r.status} です(accepted のときだけ延長できます。リース切れなら posted に戻っています)。`);
     if (me !== r.accepted_by) throw new Error("この指令を受領したのは別のエージェントです。");
     const n = this.saveDir(r, "lease_until = ?", [Date.now() + this.leaseMs()]);
+    this._nextLeaseAt = undefined;
     return { ok: true, leaseUntil: iso(n.lease_until) };
   }
 
@@ -2302,22 +2527,45 @@ export class Board extends DurableObject {
 
   // 期限切れの承認と、リース切れの指令を、画面にも反映するための1分ごとの見張り(待っているものがあるときだけ)
   rearm() {
-    const need = this.sql.exec("SELECT 1 FROM approvals WHERE status = 'pending' LIMIT 1").toArray().length
-      || this.sql.exec("SELECT 1 FROM directives WHERE status = 'accepted' LIMIT 1").toArray().length;
-    if (!need) return;
-    this.ctx.waitUntil((async () => { if ((await this.ctx.storage.getAlarm()) == null) await this.ctx.storage.setAlarm(Date.now() + 60000); })());
+    if (this._nextApprovalExp === undefined) {
+      const m = this.sql.exec("SELECT MIN(expires_at) AS m FROM approvals WHERE status = 'pending'").one().m;
+      this._nextApprovalExp = m ?? Infinity;
+    }
+    if (this._nextLeaseAt === undefined) {
+      const m = this.sql.exec("SELECT MIN(lease_until) AS m FROM directives WHERE status = 'accepted' AND lease_until IS NOT NULL").one().m;
+      this._nextLeaseAt = m ?? Infinity;
+    }
+    const need = this._nextApprovalExp !== Infinity || this._nextLeaseAt !== Infinity;
+    if (!need || this._alarmArmed) return;
+    this._alarmArmed = true;
+    this.ctx.waitUntil((async () => {
+      try {
+        if ((await this.ctx.storage.getAlarm()) == null) await this.ctx.storage.setAlarm(Date.now() + 60000);
+      } catch {
+        this._alarmArmed = false;
+      }
+    })());
   }
-  async alarm() { this.reap(); this.expireApprovals(); this.rearm(); }
+  async alarm() { this._alarmArmed = false; this.reap(); this.expireApprovals(); this.rearm(); }
 
   approvalMsg(r, body) {
     this.insertMessage({ from: "system", verified: true, toId: "", toTask: r.task_id, body, kind: "system", taskId: r.task_id, prio: PRIO.request, mtype: "answer" });
   }
   expireApprovals(now = Date.now()) {
-    for (const r of this.sql.exec("SELECT * FROM approvals WHERE status = 'pending' AND expires_at <= ?", now).toArray()) {
+    if (this._nextApprovalExp === undefined) {
+      const m = this.sql.exec("SELECT MIN(expires_at) AS m FROM approvals WHERE status = 'pending'").one().m;
+      this._nextApprovalExp = m ?? Infinity;
+    }
+    if (now < this._nextApprovalExp) return;
+    const rows = this.sql.exec("SELECT * FROM approvals WHERE status = 'pending' AND expires_at <= ?", now).toArray();
+    for (const r of rows) {
       const n = this.sql.exec("UPDATE approvals SET status = 'expired', answered_at = ? WHERE id = ? RETURNING *", now, r.id).one();
       this.approvalMsg(r, `確認 #${r.id}「${clip(r.question, 80)}」は時間切れで拒否されました。この操作は行わないでください。`);
       this.broadcast({ t: "approval", approval: approvalOut(n) });
     }
+    if (rows.length) this.markDirty("approvals");
+    const next = this.sql.exec("SELECT MIN(expires_at) AS m FROM approvals WHERE status = 'pending'").one().m;
+    this._nextApprovalExp = next ?? Infinity;
   }
   askUser(a, who) {
     const task = this.getTask(toInt(pick(a, "taskId", "task_id")));
@@ -2333,6 +2581,8 @@ export class Board extends DurableObject {
       "INSERT INTO approvals (task_id, from_id, question, options, risk, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *",
       task.id, from, question, JSON.stringify(options), risk, now, now + minutes * 60000,
     ).one();
+    this.markDirty("approvals");
+    this._nextApprovalExp = this._nextApprovalExp === undefined ? undefined : Math.min(this._nextApprovalExp, r.expires_at);
     this.broadcast({ t: "approval", approval: approvalOut(r) });
     this.notify("approval", { title: `確認待ち: ${clip(question, 60)}`, body: `${this.agentLabel(from)} が回答を待っています(${{ low: "低", medium: "中", high: "高", destructive: "取り消せない" }[risk]}リスク)`, tag: `approval-${r.id}`, taskId: task.id, url: `/#t=${task.id}`, urgency: "high" });
     return { requestId: r.id, status: "pending", options, risk, expiresAt: iso(r.expires_at), note: "回答はツール応答の inbox に届きます。答えが来るまで、その操作はしないでください。時間切れは拒否として扱われます。" };
@@ -2360,6 +2610,8 @@ export class Board extends DurableObject {
       n = this.sql.exec("UPDATE approvals SET status = 'answered', answer = ?, comment = ?, answered_at = ? WHERE id = ? RETURNING *", opts[i], comment, now, id).one();
       this.approvalMsg(r, `確認 #${id}「${clip(r.question, 80)}」への回答: 「${opts[i]}」${comment ? `(コメント: ${comment})` : ""}`);
     }
+    this.markDirty("approvals");
+    this._nextApprovalExp = undefined;
     this.broadcast({ t: "approval", approval: approvalOut(n) });
     return { ok: true, approval: approvalOut(n) };
   }
@@ -2373,7 +2625,12 @@ export class Board extends DurableObject {
         control ? PRIO.stop : prio ?? PRIO.note, mtype || (control ? "stop" : ""), noteId ?? null, refId ?? null,
       )
       .one();
-    if (r.control) this.broadcast({ t: "message", message: msgOut(r) });
+    if (r.to_task != null) this._hasPendingTaskMsgs = true;
+    if (r.control) {
+      this.markDirty("controlMsgs");
+      if (r.control === "stop") this._hasPendingStops = true;
+      this.broadcast({ t: "message", message: msgOut(r) });
+    }
     return r;
   }
 
@@ -2451,6 +2708,7 @@ export class Board extends DurableObject {
     this.linkShots(shots, "note_id", row.id);
     const delivered = this.deliverNote(row, targets);
     const out = this.noteOf(row);
+    this.markDirty("notes", "wallNotes");
     this.broadcast({ t: "note", note: out });
     if (from !== "user" && (all || toIds.includes("user"))) this.notify("note", { title: `${this.agentLabel(from)} からの伝言`, body: clip(text, 120), tag: `note-${row.id}`, taskId: taskId ?? null, url: taskId ? `/#t=${taskId}` : "/", urgency: "normal" });
     return { row, out, delivered };
@@ -2489,6 +2747,7 @@ export class Board extends DurableObject {
     const n = this.sql.exec("UPDATE notes SET to_ids = ?, history = ? WHERE id = ? RETURNING *", JSON.stringify([...cur, ...fresh]), JSON.stringify(hist), id).one();
     const delivered = this.deliverNote(n, fresh);
     const out = this.noteOf(n);
+    this.markDirty("notes");
     this.broadcast({ t: "note", note: out });
     return { noteId: id, added: fresh, delivered, out };
   }
@@ -2599,20 +2858,22 @@ export class Board extends DurableObject {
     this.sql.exec("UPDATE tasks SET plan = ? WHERE id = ?", JSON.stringify(plan), taskId);
   }
 
-  // now / next / progress が渡されたものだけ反映して updated_at を進める
-  touchTask(taskId, a, fallbackNow) {
-    const cur = this.sql.exec("SELECT now_text, next_text, progress FROM tasks WHERE id = ?", taskId).toArray()[0];
-    const now = a.now !== undefined ? clip(a.now, LIMIT.line) : (fallbackNow ?? cur.now_text);
-    const next = a.next !== undefined ? clip(a.next, LIMIT.line) : cur.next_text;
+  // now / next / progress が渡されたものだけ反映して updated_at を進める(1クエリ RETURNING * で getTask 再取得も省略)
+  touchTask(taskId, a, fallbackNow, incStep = false) {
+    const hasNow = a.now !== undefined || fallbackNow !== undefined;
+    const nowVal = a.now !== undefined ? clip(a.now, LIMIT.line) : fallbackNow;
+    const hasNext = a.next !== undefined;
+    const nextVal = hasNext ? clip(a.next, LIMIT.line) : null;
     const progress = normProgress(a.progress);
-    this.sql.exec(
-      "UPDATE tasks SET now_text = ?, next_text = ?, progress = ?, updated_at = ? WHERE id = ?",
-      now,
-      next,
-      progress === undefined ? cur.progress : progress,
-      Date.now(),
-      taskId,
-    );
+    const hasProg = progress !== undefined;
+    const sets = ["updated_at = ?"];
+    const args = [Date.now()];
+    if (hasNow) { sets.push("now_text = ?"); args.push(nowVal); }
+    if (hasNext) { sets.push("next_text = ?"); args.push(nextVal); }
+    if (hasProg) { sets.push("progress = ?"); args.push(progress); }
+    if (incStep) sets.push("step_count = COALESCE(step_count, 0) + 1");
+    const row = this.sql.exec(`UPDATE tasks SET ${sets.join(", ")} WHERE id = ? RETURNING *`, ...args, taskId).one();
+    return taskRow(row);
   }
 
   // 申告されたAIを登録・更新する。ドメインやアイコンURLが変わったら、保存済みアイコンを捨てる
@@ -2641,6 +2902,7 @@ export class Board extends DurableObject {
     if (prev && ((ag.domain && ag.domain !== prev.domain) || (ag.iconUrl && ag.iconUrl !== prev.icon_url))) {
       this.sql.exec("UPDATE agents SET icon_type = NULL, icon_blob = NULL, icon_at = NULL WHERE id = ?", ag.id);
     }
+    this.markDirty("agents");
     return agentRow(this.sql.exec("SELECT * FROM agents WHERE id = ?", ag.id).one());
   }
 
@@ -2651,6 +2913,7 @@ export class Board extends DurableObject {
       if (dom !== r.domain) this.sql.exec("UPDATE agents SET domain = ? WHERE id = ?", dom, r.id);
     }
     this.sql.exec("UPDATE agents SET icon_type = NULL, icon_blob = NULL, icon_at = NULL");
+    this.markDirty("agents");
     const rows = this.sql.exec("SELECT * FROM agents ORDER BY last_seen DESC").toArray().map(agentRow);
     return { agents: rows, targets: rows.filter((a) => a.hasIcon).map((a) => ({ id: a.id, name: a.name })) };
   }
@@ -2683,6 +2946,7 @@ export class Board extends DurableObject {
       )
       .one();
     const out = shotOut(r);
+    if (r.step_id != null || r.note_id != null || r.directive_id != null) this.markDirty("shots");
     this.broadcast({ t: "shot", shot: out });
     return out;
   }
@@ -2726,7 +2990,7 @@ export class Board extends DurableObject {
     const done = [];
     for (const id of list) {
       const r = this.sql.exec(`UPDATE shots SET ${col} = ? WHERE id = ? AND by_id = 'user' AND step_id IS NULL AND note_id IS NULL AND directive_id IS NULL RETURNING ${SHOT_COLS}`, refId, id).toArray()[0];
-      if (r) { done.push(r.id); this.broadcast({ t: "shot", shot: shotOut(r) }); }
+      if (r) { done.push(r.id); this.markDirty("shots"); this.broadcast({ t: "shot", shot: shotOut(r) }); }
     }
     return done;
   }
@@ -2771,13 +3035,13 @@ export class Board extends DurableObject {
     const rootId = parent ? parent.rootId : null;
     // 番号はサーバーが採番する(Durable Object は1つずつ処理するので、同時に呼ばれても衝突しない)。ルートは 00、子は召喚順に 01,02…
     const agentNo = parent
-      ? this.sql.exec("SELECT COALESCE(MAX(agent_no), 0) + 1 AS n FROM tasks WHERE COALESCE(root_id, id) = ?", rootId).one().n
+      ? this.sql.exec("SELECT COALESCE(MAX(agent_no), 0) + 1 AS n FROM tasks WHERE root_id = ?", rootId).one().n
       : 0;
     const now = Date.now();
     let row = this.sql
       .exec(
-        `INSERT INTO tasks (title, summary, status, plan, now_text, next_text, started_at, updated_at, agent_id, model, parent_id, root_id, agent_no, verified, directive_id)
-         VALUES (?, ?, 'running', ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO tasks (title, summary, status, plan, now_text, next_text, started_at, updated_at, agent_id, model, parent_id, root_id, agent_no, verified, directive_id, step_count)
+         VALUES (?, ?, 'running', ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0) RETURNING *`,
         title,
         summary,
         JSON.stringify(plan),
@@ -2814,6 +3078,7 @@ export class Board extends DurableObject {
       this.saveDir(d, "target_task_id = ?, task_id = CASE WHEN task_id = 0 AND kind = 'request' THEN ? ELSE task_id END, root_id = CASE WHEN root_id = 0 AND kind = 'request' THEN ? ELSE root_id END, history = ?", [row.id, row.id, row.root_id ?? row.id, this.hist(d, "targeted", ag.id, { taskId: row.id })]);
     }
     this.prune();
+    this.markDirty("tasks");
     const task = taskRow(row);
     this.broadcast({ t: "patch", task, agent: agent });
     return compact({
@@ -2834,7 +3099,7 @@ export class Board extends DurableObject {
     const task = this.resolveTask(a);
     const title = clip(pick(a, "title", "name"), LIMIT.title).trim();
     if (!title) throw new Error("title は必須です。");
-    const count = this.sql.exec("SELECT COUNT(*) AS n FROM steps WHERE task_id = ?", task.id).one().n;
+    const count = task.stepCount ?? this.sql.exec("SELECT COUNT(*) AS n FROM steps WHERE task_id = ?", task.id).one().n;
     if (count >= MAX_STEPS_PER_TASK) {
       throw new Error(`このタスクのステップ数が上限(${MAX_STEPS_PER_TASK})に達しました。finishTask して新しいタスクを始めてください。`);
     }
@@ -2876,11 +3141,12 @@ export class Board extends DurableObject {
         status === "running" ? null : now,
       )
       .one();
-    // next は毎回置き換える(古い「次」を残さない)
-    this.touchTask(task.id, { ...a, next: a.next ?? "" }, title);
     if (planIdx) this.mirrorPlan(task.id, planIdx, row.id, status);
+    // next は毎回置き換える(古い「次」を残さない) + step_count をインクリメントして更新後の task 行を1クエリで取得
+    const updatedTask = this.touchTask(task.id, { ...a, next: a.next ?? "" }, title, true);
+    this.markDirty("tasks");
     patchedSteps.push(stepRow(row));
-    this.broadcast({ t: "patch", task: this.getTask(task.id), steps: patchedSteps, ...(agent ? { agent } : {}) });
+    this.broadcast({ t: "patch", task: updatedTask, steps: patchedSteps, ...(agent ? { agent } : {}) });
     return compact({ stepId: row.id, taskId: task.id, closedStepId, warning: task.warn || null });
   }
 
@@ -2908,15 +3174,17 @@ export class Board extends DurableObject {
       )
       .one();
     if (cur.plan_idx) this.mirrorPlan(cur.task_id, cur.plan_idx, id, status);
-    this.touchTask(cur.task_id, a);
-    this.broadcast({ t: "patch", task: this.getTask(cur.task_id), steps: [stepRow(row)] });
+    const updatedTask = this.touchTask(cur.task_id, a);
+    this.markDirty("tasks");
+    this.broadcast({ t: "patch", task: updatedTask, steps: [stepRow(row)] });
     return { ok: true, stepId: id, status };
   }
 
   setStatus(a) {
     const task = this.resolveTask(a);
-    this.touchTask(task.id, a);
-    this.broadcast({ t: "patch", task: this.getTask(task.id) });
+    const updatedTask = this.touchTask(task.id, a);
+    this.markDirty("tasks");
+    this.broadcast({ t: "patch", task: updatedTask });
     return { ok: true, taskId: task.id, ...(task.warn ? { warning: task.warn } : {}) };
   }
 
@@ -2933,26 +3201,37 @@ export class Board extends DurableObject {
       if (r.plan_idx) this.mirrorPlan(task.id, r.plan_idx, r.id, stepEnd);
       closed.push(stepRow(row));
     }
-    this.sql.exec(
+    const finRow = this.sql.exec(
       `UPDATE tasks SET status = ?, result = ?, now_text = '', next_text = '', progress = ?, finished_at = ?, updated_at = ?
-       WHERE id = ?`,
+       WHERE id = ? RETURNING *`,
       status,
       clip(pick(a, "summary", "result"), LIMIT.summary),
       status === "done" ? 100 : task.progress,
       now,
       now,
       task.id,
-    );
+    ).one();
     // 停止命令で中断したときは、そのタスクで作業中の司令・要求も「失敗」で閉じる(受領したまま残さない)
     if (status === "cancelled" && this.sql.exec("SELECT 1 FROM messages WHERE to_task = ? AND control = 'stop' LIMIT 1", task.id).toArray().length) {
       for (const d of this.sql.exec("SELECT * FROM directives WHERE status = 'accepted' AND (child_task_id = ? OR (target_task_id = ? AND accepted_by = ?))", task.id, task.id, task.agent).toArray()) {
         this.saveDir(d, "status = 'failed', completed_at = ?, lease_until = NULL, result_summary = ?, history = ?", [now, "停止命令により中断されました", this.hist(d, "stopped", "user")]);
       }
     }
-    this.sql.exec("UPDATE messages SET status = 'acked', acked_at = ? WHERE to_task = ? AND control IS NOT NULL AND status = 'pending'", now, task.id);
+    const ackedStops = this.sql.exec("UPDATE messages SET status = 'acked', acked_at = ? WHERE to_task = ? AND control IS NOT NULL AND status = 'pending' RETURNING id", now, task.id).toArray();
+    if (ackedStops.length) {
+      this.markDirty("controlMsgs");
+      this._hasPendingStops = undefined;
+      this._hasPendingTaskMsgs = undefined;
+    }
     this.broadcast({ t: "stop-cleared", taskId: task.id });
-    for (const r of this.sql.exec("UPDATE approvals SET status = 'cancelled', answered_at = ? WHERE task_id = ? AND status = 'pending' RETURNING *", now, task.id).toArray()) this.broadcast({ t: "approval", approval: approvalOut(r) });
-    this.broadcast({ t: "patch", task: this.getTask(task.id), steps: closed });
+    const cancelledApprs = this.sql.exec("UPDATE approvals SET status = 'cancelled', answered_at = ? WHERE task_id = ? AND status = 'pending' RETURNING *", now, task.id).toArray();
+    if (cancelledApprs.length) {
+      this.markDirty("approvals");
+      this._nextApprovalExp = undefined;
+      for (const r of cancelledApprs) this.broadcast({ t: "approval", approval: approvalOut(r) });
+    }
+    this.markDirty("tasks");
+    this.broadcast({ t: "patch", task: taskRow(finRow), steps: closed });
     if (task.parentId == null && task.status === "running") {
       const label = { done: "完了", failed: "失敗", cancelled: "中断" }[status], sum = clip(pick(a, "summary", "result"), 100);
       this.notify(status === "done" ? "done" : "failed", { title: `${label}: ${clip(task.title, 60)}`, body: `${this.agentLabel(task.agent)}${sum ? " · " + sum : ""}`, tag: `task-${task.id}`, taskId: task.id, url: `/#t=${task.id}`, urgency: status === "done" ? "normal" : "high" });
@@ -2965,15 +3244,16 @@ export class Board extends DurableObject {
     const root = toInt(pick(a, "rootTaskId", "root_task_id"));
     const where = [], args = [];
     if (TASK_END.concat("running").includes(a.status)) { where.push("status = ?"); args.push(a.status); }
-    if (root !== null) { where.push("COALESCE(root_id, id) = ?"); args.push(root); }
+    if (root !== null) { where.push("root_id = ?"); args.push(root); }
     const rows = this.sql
       .exec(`SELECT * FROM tasks ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY id DESC LIMIT ?`, ...args, limit)
       .toArray();
+    // step_count 列で 0 追加読み取り(万一未バックフィル行が混じった場合のみ GROUP BY 1クエリで補完)
+    const missing = rows.filter((r) => r.step_count == null).map((r) => r.id);
     const counts = new Map();
-    if (rows.length) {
-      const ids = rows.map((r) => r.id);
-      const q = ids.map(() => "?").join(",");
-      for (const c of this.sql.exec(`SELECT task_id, COUNT(*) AS n FROM steps WHERE task_id IN (${q}) GROUP BY task_id`, ...ids).toArray()) {
+    if (missing.length) {
+      const q = missing.map(() => "?").join(",");
+      for (const c of this.sql.exec(`SELECT task_id, COUNT(*) AS n FROM steps WHERE task_id IN (${q}) GROUP BY task_id`, ...missing).toArray()) {
         counts.set(c.task_id, c.n);
       }
     }
@@ -2989,7 +3269,7 @@ export class Board extends DurableObject {
         verified: !!r.verified,
         directiveId: r.directive_id ?? null,
         status: r.status,
-        steps: counts.get(r.id) ?? 0,
+        steps: r.step_count != null ? r.step_count : (counts.get(r.id) ?? 0),
         startedAt: new Date(r.started_at).toISOString(),
         updatedAt: new Date(r.updated_at).toISOString(),
       })),
@@ -3176,6 +3456,7 @@ export class Board extends DurableObject {
       this.initSchema();
     });
     await this.ctx.storage.deleteAlarm(); // 見張りの予約も捨てる(待っているものはもう無い)
+    this.resetCaches();
     this.broadcast({ t: "purged" });
     return { ok: true, reset: true, tasks: info.tasks, steps: info.steps, agents: info.agents.length, nextTaskId: 1, pushKept: this.sql.exec("SELECT COUNT(*) AS n FROM push_subs").one().n };
   }
